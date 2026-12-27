@@ -1,78 +1,57 @@
 "use client";
-import { useEffect, useRef, useState, useCallback } from "react";
-import { cn } from "@/lib/utils";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getHourLog, saveHourLog, type HourNotes } from "@/lib/db/hour-log-repository";
+import { HUES } from "@/components/kinetic/hues";
+import { Rolling, Tile, TileHead } from "@/components/kinetic/parts";
 
-// Rigid schedule: 9 AM → 7 PM as ten one-hour blocks (start hours, 24h).
+// Rigid schedule: 9 AM to 7 PM as ten one-hour blocks (start hours, 24h).
 const HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18] as const;
+const h12 = (h: number) => h % 12 || 12;
 
-function to12(h: number): { h12: number; mer: "AM" | "PM" } {
-  const mer = h < 12 ? "AM" : "PM";
-  let h12 = h % 12;
-  if (h12 === 0) h12 = 12;
-  return { h12, mer };
-}
-
-function blockLabel(h: number): string {
-  const s = to12(h);
-  const e = to12(h + 1);
-  return s.mer === e.mer
-    ? `${s.h12}–${e.h12} ${s.mer}`
-    : `${s.h12} ${s.mer}–${e.h12} ${e.mer}`;
-}
-
-/** Auto-growing textarea so the full note is always visible, line by line. */
-function HourInput({
-  value,
-  onChange,
-  disabled,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  disabled: boolean;
-}) {
+/** Auto-growing textarea so the full note is always visible. */
+function HourInput({ value, label, onChange, disabled }: { value: string; label: string; onChange: (v: string) => void; disabled: boolean }) {
   const ref = useRef<HTMLTextAreaElement>(null);
-
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = el.scrollHeight + "px";
+    el.style.height = `${el.scrollHeight}px`;
   }, [value]);
-
   return (
-    <textarea
-      ref={ref}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder="—"
-      disabled={disabled}
-      rows={1}
-      autoComplete="off"
-      data-1p-ignore
-      className="flex-1 block bg-transparent px-3 py-2.5 text-sm text-white/85 placeholder:text-white/20 outline-none focus:bg-white/[0.02] min-w-0 resize-none leading-relaxed overflow-hidden disabled:opacity-50"
-    />
+    <textarea ref={ref} value={value} aria-label={label} onChange={(e) => onChange(e.target.value)} disabled={disabled} rows={1} autoComplete="off" data-1p-ignore />
   );
 }
 
 interface Props {
   /** The day being viewed (yyyy-MM-dd). */
   entryDate: string;
-  /** The real current date (yyyy-MM-dd) — used to highlight the live hour. */
+  /** The real current date (yyyy-MM-dd): used to mark the live hour. */
   today: string;
 }
 
+/** Render with `key={entryDate}`: each day gets its own log and its own pending save. */
 export function HourLogSection({ entryDate, today }: Props) {
   const [notes, setNotes] = useState<HourNotes>({});
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef<HourNotes>({});
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Load this day's log; reset when the date changes.
+  const flush = useCallback(async () => {
+    if (!timer.current) return;
+    clearTimeout(timer.current);
+    timer.current = null;
+    try {
+      await saveHourLog(entryDate, latest.current);
+    } catch (e) {
+      console.error("[HourLog] save error:", e);
+    } finally {
+      setSaving(false);
+    }
+  }, [entryDate]);
+
   useEffect(() => {
     let cancelled = false;
-    setLoaded(false);
     (async () => {
       try {
         const data = await getHourLog(entryDate);
@@ -80,86 +59,40 @@ export function HourLogSection({ entryDate, today }: Props) {
         setNotes(data);
         latest.current = data;
       } catch (e) {
-        console.error("[HourLog] load error — migration may not have run yet:", e);
-        if (!cancelled) { setNotes({}); latest.current = {}; }
+        console.error("[HourLog] load error, migration 0012 may not have run yet:", e);
       } finally {
         if (!cancelled) setLoaded(true);
       }
     })();
-    return () => {
-      cancelled = true;
-      if (timer.current) clearTimeout(timer.current);
-    };
-  }, [entryDate]);
-
-  const scheduleSave = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current);
-    setSaving(true);
-    timer.current = setTimeout(async () => {
-      try {
-        await saveHourLog(entryDate, latest.current);
-      } catch (e) {
-        console.error("[HourLog] save error:", e);
-      } finally {
-        setSaving(false);
-      }
-    }, 700);
-  }, [entryDate]);
+    // Leaving the day saves whatever is still waiting instead of dropping it.
+    return () => { cancelled = true; flush(); };
+  }, [entryDate, flush]);
 
   function onChange(hour: number, value: string) {
-    setNotes((prev) => {
-      const next = { ...prev };
-      if (value) next[hour] = value;
-      else delete next[hour];
-      latest.current = next;
-      return next;
-    });
-    scheduleSave();
+    const next = { ...latest.current };
+    if (value) next[hour] = value;
+    else delete next[hour];
+    latest.current = next;
+    setNotes(next);
+    setSaving(true);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(flush, 700);
   }
 
-  const isToday = entryDate === today;
-  const nowHour = new Date().getHours();
+  const nowHour = entryDate === today ? new Date().getHours() : -1;
+  const filled = HOURS.filter((h) => notes[h]?.trim()).length;
 
   return (
-    <div className="space-y-1.5">
-      {HOURS.map((h) => {
-        const active = isToday && nowHour === h;
-        return (
-          <div
-            key={h}
-            className={cn(
-              "flex items-stretch border bg-white/[0.02] transition-colors",
-              active ? "border-[#F59E0B]/40" : "border-white/8"
-            )}
-          >
-            <div
-              className={cn(
-                "w-[104px] flex-shrink-0 flex items-start gap-1.5 px-3 py-2.5 border-r text-[10px] font-black tracking-[0.04em] uppercase tabular-nums leading-relaxed",
-                active ? "border-[#F59E0B]/30 text-[#F59E0B]" : "border-white/8 text-white/45"
-              )}
-            >
-              {active && (
-                <span
-                  className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] flex-shrink-0 mt-1"
-                  style={{ boxShadow: "0 0 6px rgba(245,158,11,0.7)" }}
-                />
-              )}
-              {blockLabel(h)}
-            </div>
-            <HourInput
-              value={notes[h] ?? ""}
-              onChange={(v) => onChange(h, v)}
-              disabled={!loaded}
-            />
-          </div>
-        );
-      })}
-
-      {saving && (
-        <p className="text-[9px] font-black tracking-[0.12em] uppercase text-white/40 pt-0.5">
-          Saving…
-        </p>
-      )}
-    </div>
+    <Tile hue={HUES.coral} level={filled / HOURS.length} wide label="Hour by hour">
+      <TileHead title="Hour by hour"><p aria-live="polite">{saving ? "Saving" : <><Rolling text={`${filled}/10`} /> hours filled</>}</p></TileHead>
+      <div className="jn-hours">
+        {HOURS.map((h) => (
+          <label key={h} className="jn-hour" data-now={nowHour === h} data-on={!!notes[h]?.trim()}>
+            <span aria-hidden><b>{h12(h)}</b>{h < 12 ? "am" : "pm"}</span>
+            <HourInput value={notes[h] ?? ""} label={`${h12(h)} to ${h12(h + 1)} ${h + 1 < 12 ? "am" : "pm"}`} onChange={(v) => onChange(h, v)} disabled={!loaded} />
+          </label>
+        ))}
+      </div>
+    </Tile>
   );
 }

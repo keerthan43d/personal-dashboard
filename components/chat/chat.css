@@ -1,0 +1,22 @@
+/* Conversations: LLM Arena and Gods of Marketing. */
+.vb-page:has(> .ch-page) { min-height: 100%; padding-bottom: 0; display: flex; flex-direction: column; }
+.ch-page { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.ch-log { display: grid; gap: 14px; align-content: start; flex: 1; padding: 10px 0 26px; }
+.ch-turn { max-width: min(100%, 760px); padding: 18px 22px; color: #16121f; overflow-wrap: anywhere; white-space: pre-wrap; font-size: 17px; line-height: 1.5; font-weight: 500; justify-self: start; transform-origin: left bottom; }
+.ch-turn[data-mine="true"] { justify-self: end; transform-origin: right bottom; background: #fff; border-radius: 28px 28px 6px 28px !important; }
+.ch-turn[data-mine="false"] { border-radius: 28px 28px 28px 6px !important; }
+.ch-turn small { display: block; font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+.ch-foot { position: sticky; bottom: 0; z-index: 5; margin: 0 -8px; padding: 12px 8px 16px; background: linear-gradient(transparent, #000 22px); }
+.ch-box { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 10px; background: #1C1A26; border-radius: 34px !important; transition: background .2s; }
+.ch-box:focus-within { background: #2C2938; }
+.ch-box textarea { flex: 1 1 260px; min-width: 0; padding: 12px 16px; min-height: 48px; max-height: 200px; field-sizing: content; resize: none; background: none; color: #fff; font-size: 17px; line-height: 1.4; }
+.ch-box textarea::placeholder { color: rgba(255, 255, 255, .7) !important; }
+.ch-send { width: 48px; height: 48px; flex: none; display: grid; place-items: center; color: #16121f !important; border-radius: 50% !important; transition: transform .25s var(--spring), opacity .2s; }
+.ch-send:not(:disabled):hover { transform: translateY(-4px) scale(1.08); }
+.ch-send:not(:disabled):active { transform: scale(.85); }
+.ch-send:disabled { opacity: .4; }
+.ch-starters { display: flex; flex-wrap: wrap; gap: 8px; }
+/* The floating helper sits in the corner; keep the send button clear of it. */
+@media (min-width: 641px) and (max-width: 1500px) { .ch-foot { padding-right: 84px; } }
+@media (max-width: 640px) { .ch-foot { padding-bottom: 84px; } }
+@layer base { .ch-box textarea:focus-visible { outline: none !important; } }

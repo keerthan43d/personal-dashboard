@@ -1,11 +1,13 @@
 "use client";
 import { useState } from "react";
-import { motion } from "framer-motion";
-import { Lock, Eye, EyeOff } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { motion, MotionConfig } from "framer-motion";
+import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "@/lib/hooks/use-auth";
+import { anek } from "@/components/kinetic/font";
+import { HUES } from "@/components/kinetic/hues";
+import { Tile } from "@/components/kinetic/parts";
+import "@/components/kinetic/kinetic.css";
+import "@/components/layout/shell.css";
 
 export function LoginScreen() {
   const { login, error } = useAuth();
@@ -13,108 +15,41 @@ export function LoginScreen() {
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [shake, setShake] = useState(false);
+  // The liquid rises as the two fields fill in.
+  const level = (username.trim() ? 0.3 : 0) + Math.min(password.length, 6) * 0.08 + 0.12;
 
-  function handleSubmit(e: React.FormEvent) {
+  function submit(e: React.FormEvent) {
     e.preventDefault();
-    const ok = login(username.trim(), password);
-    if (!ok) {
-      setShake(true);
-      setTimeout(() => setShake(false), 500);
-    }
+    if (login(username.trim(), password)) return;
+    setShake(true);
+    setTimeout(() => setShake(false), 500);
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#0a0a0a] relative overflow-hidden">
-      {/* Background texture */}
-      <div className="absolute inset-0 grain opacity-40" />
-      <div className="absolute inset-0 bg-gradient-to-br from-[#FFD600]/3 via-transparent to-transparent" />
-
-      <motion.div
-        initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: "easeOut" }}
-        className="relative z-10 w-full max-w-sm mx-4"
-      >
-        {/* Logo / Header */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 border border-[#FFD600]/30 bg-[#FFD600]/5 mb-4">
-            <Lock className="w-6 h-6 text-[#FFD600]" />
-          </div>
-          <h1 className="font-display text-2xl font-bold tracking-[0.12em] uppercase text-[#f5f5f5]">
-            Command Chamber
-          </h1>
-          <p className="text-xs text-muted-foreground mt-1.5 tracking-widest uppercase">
-            Authenticate to continue
-          </p>
-        </div>
-
-        {/* Login form */}
-        <motion.form
-          onSubmit={handleSubmit}
-          animate={shake ? { x: [0, -12, 12, -8, 8, 0] } : {}}
-          transition={{ duration: 0.4 }}
-          className="space-y-4 border border-white/8 bg-[#111111] p-6"
-        >
-          <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground uppercase tracking-wider">
-              Username
-            </Label>
-            <Input
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="Enter username"
-              autoFocus
-              autoComplete="username"
-              className="bg-white/5 border-white/10 focus:border-[#FFD600]/40 h-10"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground uppercase tracking-wider">
-              Password
-            </Label>
-            <div className="relative">
-              <Input
-                type={showPw ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter password"
-                autoComplete="current-password"
-                className="bg-white/5 border-white/10 focus:border-[#FFD600]/40 h-10 pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPw(!showPw)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-[#FFD600] transition-colors"
-              >
-                {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
-
-          {error && (
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="text-xs text-[#E60012] font-medium"
-            >
-              {error}
-            </motion.p>
-          )}
-
-          <Button
-            type="submit"
-            disabled={!username.trim() || !password}
-            className="w-full bg-[#FFD600] hover:bg-[#FFE033] text-black font-black uppercase tracking-[0.06em] h-10"
-          >
-            Enter Chamber
-          </Button>
-        </motion.form>
-
-        <p className="text-center text-[10px] text-muted-foreground/50 mt-4 tracking-wider uppercase">
-          Personal Dashboard · Secured
-        </p>
-      </motion.div>
-    </div>
+    <MotionConfig reducedMotion="user">
+      <main className={`sh-login ${anek.className}`}>
+        <h1>Command Chamber</h1>
+        <motion.div animate={shake ? { x: [0, -16, 16, -10, 10, 0] } : { x: 0 }} transition={{ duration: 0.4 }}>
+          <Tile hue={HUES.marigold} level={level} label="Log in">
+            <form onSubmit={submit}>
+              <label className="vb-field"><span>Username</span>
+                <input value={username} onChange={(e) => setUsername(e.target.value)} autoFocus autoComplete="username" autoCapitalize="none" />
+              </label>
+              <div className="vb-field">
+                <label htmlFor="sh-password">Password</label>
+                <span className="sh-pw">
+                  <input id="sh-password" type={showPw ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+                  <button type="button" className="vb-round" aria-label={showPw ? "Hide password" : "Show password"} onClick={() => setShowPw(!showPw)}>
+                    {showPw ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
+                  </button>
+                </span>
+              </div>
+              {error && <p role="alert" className="sh-no">That username or password isn&apos;t right.</p>}
+              <button type="submit" className="vb-btn" disabled={!username.trim() || !password}>Log in</button>
+            </form>
+          </Tile>
+        </motion.div>
+      </main>
+    </MotionConfig>
   );
 }

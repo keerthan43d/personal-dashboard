@@ -1,85 +1,52 @@
 "use client";
-import { useMemo } from "react";
-import { parseISO, differenceInCalendarDays } from "date-fns";
-import { LineChart, Line, XAxis, YAxis, ReferenceLine, ResponsiveContainer, Tooltip } from "recharts";
+import { differenceInCalendarDays, parseISO } from "date-fns";
+import { Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Camp } from "@/lib/db/fight-camp-repository";
-import { Micro, COPPER, GREEN, AMBER } from "./shared";
+import { Tile, TileHead } from "@/components/kinetic/parts";
+import { HUES, INK } from "@/components/kinetic/hues";
 
-/**
- * Cut chart (spec §8): plots the weight TREND (rolling average of the last 7
- * weigh-ins) against a straight planned line from start → target weight, so a
- * single heavy/light day doesn't swing the read. Pace comes from the engine.
- */
-export function CutChart({ camp, weights, trendWeight, progressPct, onPace }: {
-  camp: Camp;
-  weights: { date: string; weight: number }[];
-  trendWeight: number | null;
-  progressPct: number | null;
-  onPace: boolean | null;
+const r1 = (n: number) => Math.round(n * 10) / 10;
+const tick = { fill: INK, fontSize: 13, fontWeight: 600 };
+
+/** Weight as an average of the last 7 weigh-ins, against a straight line to the target. */
+export function WeightTile({ camp, weights, unit, trend, progress, onPace }: {
+  camp: Camp; weights: { date: string; weight: number }[]; unit: string; trend: number | null; progress: number | null; onPace: boolean | null;
 }) {
   const start = parseISO(camp.startDate);
-  const wStart = camp.weightStart ?? (weights.length ? weights[0].weight : null);
-  const wTarget = camp.weightTarget;
-
-  const data = useMemo(() => {
-    const pts = weights
-      .filter((w) => w.date >= camp.startDate)
-      .map((w) => ({ day: differenceInCalendarDays(parseISO(w.date), start) + 1, weight: w.weight }))
-      .filter((p) => p.day >= 1 && p.day <= camp.lengthDays)
-      .sort((a, b) => a.day - b.day);
-    // Rolling 7-point trend + planned straight line at each weigh-in day.
-    return pts.map((p, i) => {
-      const window = pts.slice(Math.max(0, i - 6), i + 1).map((x) => x.weight);
-      const trend = Math.round((window.reduce((a, b) => a + b, 0) / window.length) * 10) / 10;
-      const planned = wStart != null && wTarget != null
-        ? Math.round((wStart + (wTarget - wStart) * (p.day / camp.lengthDays)) * 10) / 10
-        : null;
-      return { day: p.day, trend, planned };
-    });
-  }, [weights, camp, start, wStart, wTarget]);
-
-  const yDomain: [number, number] | undefined = wTarget != null && wStart != null
-    ? [Math.min(wTarget, trendWeight ?? wTarget) - 1, Math.max(wStart, data[0]?.trend ?? wStart) + 1]
-    : undefined;
-
+  const from = camp.weightStart ?? weights[0]?.weight ?? null;
+  const to = camp.weightTarget;
+  const points = weights
+    .map((w) => ({ day: differenceInCalendarDays(parseISO(w.date), start) + 1, weight: Number(w.weight) }))
+    .filter((p) => p.day >= 1 && p.day <= camp.lengthDays)
+    .sort((a, b) => a.day - b.day);
+  const data = points.map((p, i) => {
+    const recent = points.slice(Math.max(0, i - 6), i + 1);
+    return {
+      day: p.day,
+      trend: r1(recent.reduce((s, x) => s + x.weight, 0) / recent.length),
+      planned: from != null && to != null ? r1(from + (to - from) * (p.day / camp.lengthDays)) : null,
+    };
+  });
+  const values = [...data.map((x) => x.trend), ...(to != null ? [to] : []), ...(from != null ? [from] : [])];
   return (
-    <div className="border border-white/8 bg-white/[0.015] p-3.5">
-      <div className="flex items-center justify-between mb-2">
-        <Micro>
-          {camp.mode === "cut" ? "Cut" : "Weight"} trend
-          {wStart != null && wTarget != null ? ` · ${wStart} → ${wTarget} kg` : ""}
-        </Micro>
-        {progressPct != null && (
-          <span className="text-[9px] font-black tracking-[0.1em] uppercase tabular-nums" style={{ color: onPace ? GREEN : AMBER }}>
-            {progressPct}% · {onPace ? "On pace" : "Behind"}
-          </span>
-        )}
-      </div>
-
-      {data.length < 2 ? (
-        <div className="flex items-center justify-center h-[150px] text-[10px] font-bold tracking-[0.06em] uppercase text-white/25 text-center px-6">
-          Log your weight in the daily check-in for a couple of days to see the cut curve.
+    <Tile hue={HUES.violet} level={(progress ?? 0) / 100} label="Weight">
+      <TileHead title="Weight">{progress != null && <p>{onPace ? "On pace" : "Behind pace"}</p>}</TileHead>
+      {trend != null && <p className="vb-big">{trend} {unit}{to != null && <em>target {to} {unit}</em>}</p>}
+      {data.length < 2 ? <p className="fc-gap">Weigh in on two days or more and your trend line appears here.</p> : (
+        <div className="fc-chart">
+          <ResponsiveContainer width="100%" height={210}>
+            <LineChart data={data} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+              <XAxis dataKey="day" type="number" domain={[1, camp.lengthDays]} ticks={[1, Math.round(camp.lengthDays / 2), camp.lengthDays]} tick={tick} tickFormatter={(d) => `Day ${d}`} axisLine={false} tickLine={false} />
+              <YAxis domain={[Math.floor(Math.min(...values) - 0.5), Math.ceil(Math.max(...values) + 0.5)]} allowDecimals={false} tick={tick} axisLine={false} tickLine={false} width={34} />
+              {to != null && <ReferenceLine y={to} stroke={INK} strokeWidth={2} strokeDasharray="2 6" />}
+              <Tooltip contentStyle={{ background: "#fff", border: 0, borderRadius: 14, color: INK, fontWeight: 600 }} itemStyle={{ color: INK }} labelFormatter={(d) => `Day ${d}`} formatter={(v, n) => [`${v} ${unit}`, n === "trend" ? "Your trend" : "Plan"]} />
+              <Line type="linear" dataKey="planned" stroke={INK} strokeOpacity={0.5} strokeWidth={2} strokeDasharray="6 5" dot={false} activeDot={false} />
+              <Line type="monotone" dataKey="trend" stroke={INK} strokeWidth={4} dot={{ r: 4, fill: INK, strokeWidth: 0 }} activeDot={{ r: 7 }} />
+            </LineChart>
+          </ResponsiveContainer>
+          <p>Solid is you{data[0].planned != null && ", dashed is the plan"}{to != null && ", dotted is the target"}.</p>
         </div>
-      ) : (
-        <ResponsiveContainer width="100%" height={160}>
-          <LineChart data={data} margin={{ top: 6, right: 8, left: -22, bottom: 0 }}>
-            <XAxis dataKey="day" tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 9, fontFamily: "monospace" }} axisLine={false} tickLine={false}
-              ticks={[1, Math.round(camp.lengthDays / 2), camp.lengthDays]} domain={[1, camp.lengthDays]} type="number" />
-            <YAxis domain={yDomain ?? ["dataMin - 1", "dataMax + 1"]} tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 9 }} axisLine={false} tickLine={false} width={40} />
-            {wTarget != null && (
-              <ReferenceLine y={wTarget} stroke={GREEN} strokeDasharray="4 3" strokeWidth={1}
-                label={{ value: `target ${wTarget}`, fill: "rgba(107,217,138,0.7)", fontSize: 8, position: "insideBottomRight" }} />
-            )}
-            <Tooltip contentStyle={{ background: "#111", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 0 }}
-              labelStyle={{ color: "rgba(255,255,255,0.5)", fontSize: 10 }} itemStyle={{ fontSize: 11 }}
-              labelFormatter={(d) => `Day ${d}`} formatter={(v, n) => [`${v} kg`, n === "trend" ? "Trend" : "Planned"]} />
-            {wStart != null && wTarget != null && (
-              <Line type="linear" dataKey="planned" stroke="rgba(255,255,255,0.25)" strokeWidth={1} strokeDasharray="3 3" dot={false} activeDot={false} isAnimationActive={false} />
-            )}
-            <Line type="monotone" dataKey="trend" stroke={COPPER} strokeWidth={1.8} dot={{ r: 2, fill: COPPER }} activeDot={{ r: 4 }} />
-          </LineChart>
-        </ResponsiveContainer>
       )}
-    </div>
+    </Tile>
   );
 }

@@ -162,30 +162,31 @@ function fromMovieRow(r: MovieRow): Movie {
 }
 
 // ─── Entity → Row (only defined keys, no undefined) ──────────
+// A key that is present but undefined means "cleared", so it must reach the database as null.
 function toClientRow(d: Partial<ClientInput>): Partial<ClientRow> {
   const r: Partial<ClientRow> = {};
   if (d.name       !== undefined) r.name        = d.name;
-  if (d.company    !== undefined) r.company     = d.company    ?? null;
-  if (d.email      !== undefined) r.email       = d.email      ?? null;
-  if (d.avatar     !== undefined) r.avatar      = d.avatar     ?? null;
+  if ("company" in d) r.company     = d.company    ?? null;
+  if ("email" in d) r.email       = d.email      ?? null;
+  if ("avatar" in d) r.avatar      = d.avatar     ?? null;
   if (d.status     !== undefined) r.status      = d.status;
-  if (d.hourlyRate !== undefined) r.hourly_rate = d.hourlyRate ?? null;
+  if ("hourlyRate" in d) r.hourly_rate = d.hourlyRate ?? null;
   if (d.currency   !== undefined) r.currency    = d.currency;
-  if (d.notes      !== undefined) r.notes       = d.notes      ?? null;
-  if (d.archivedAt !== undefined) r.archived_at = d.archivedAt ?? null;
+  if ("notes" in d) r.notes       = d.notes      ?? null;
+  if ("archivedAt" in d) r.archived_at = d.archivedAt ?? null;
   return r;
 }
 function toProjectRow(d: Partial<ProjectInput>): Partial<ProjectRow> {
   const r: Partial<ProjectRow> = {};
   if (d.clientId      !== undefined) r.client_id      = d.clientId;
   if (d.title         !== undefined) r.title          = d.title;
-  if (d.description   !== undefined) r.description    = d.description   ?? null;
+  if ("description" in d) r.description    = d.description   ?? null;
   if (d.status        !== undefined) r.status         = d.status;
-  if (d.deadline      !== undefined) r.deadline       = d.deadline      ?? null;
-  if (d.paymentAmount !== undefined) r.payment_amount = d.paymentAmount ?? null;
+  if ("deadline" in d) r.deadline       = d.deadline      ?? null;
+  if ("paymentAmount" in d) r.payment_amount = d.paymentAmount ?? null;
   if (d.paymentStatus !== undefined) r.payment_status = d.paymentStatus;
-  if (d.notes         !== undefined) r.notes          = d.notes         ?? null;
-  if (d.completedAt   !== undefined) r.completed_at   = d.completedAt   ?? null;
+  if ("notes" in d) r.notes          = d.notes         ?? null;
+  if ("completedAt" in d) r.completed_at   = d.completedAt   ?? null;
   return r;
 }
 function toTaskRow(d: Partial<TaskInput & { order?: number }>): Partial<TaskRow> {
@@ -195,7 +196,7 @@ function toTaskRow(d: Partial<TaskInput & { order?: number }>): Partial<TaskRow>
   if (d.title       !== undefined) r.title       = d.title;
   if (d.done        !== undefined) r.done        = d.done;
   if (d.order       !== undefined) r.order       = d.order;
-  if (d.completedAt !== undefined) r.completed_at = d.completedAt ?? null;
+  if ("completedAt" in d) r.completed_at = d.completedAt ?? null;
   return r;
 }
 function toTimeLogRow(d: Partial<TimeLogInput>): Partial<TimeLogRow> {
@@ -222,31 +223,31 @@ function toBookRow(d: Partial<BookInput>): Partial<BookRow> {
   const r: Partial<BookRow> = {};
   if (d.title      !== undefined) r.title      = d.title;
   if (d.author     !== undefined) r.author     = d.author;
-  if (d.coverUrl   !== undefined) r.cover_url  = d.coverUrl   ?? null;
-  if (d.isbn       !== undefined) r.isbn       = d.isbn       ?? null;
-  if (d.genre      !== undefined) r.genre      = d.genre      ?? null;
+  if ("coverUrl" in d) r.cover_url  = d.coverUrl   ?? null;
+  if ("isbn" in d) r.isbn       = d.isbn       ?? null;
+  if ("genre" in d) r.genre      = d.genre      ?? null;
   if (d.status     !== undefined) r.status     = d.status;
-  if (d.rating     !== undefined) r.rating     = d.rating     ?? null;
+  if ("rating" in d) r.rating     = d.rating     ?? null;
   if (d.takeaways  !== undefined) r.takeaways  = d.takeaways  ?? [];
-  if (d.startedAt  !== undefined) r.started_at = d.startedAt  ?? null;
-  if (d.finishedAt !== undefined) r.finished_at= d.finishedAt ?? null;
-  if (d.notes      !== undefined) r.notes      = d.notes      ?? null;
-  if (d.pages      !== undefined) r.pages      = d.pages      ?? null;
+  if ("startedAt" in d) r.started_at = d.startedAt  ?? null;
+  if ("finishedAt" in d) r.finished_at= d.finishedAt ?? null;
+  if ("notes" in d) r.notes      = d.notes      ?? null;
+  if ("pages" in d) r.pages      = d.pages      ?? null;
   return r;
 }
 function toMovieRow(d: Partial<MovieInput>): Partial<MovieRow> {
   const r: Partial<MovieRow> = {};
   if (d.title     !== undefined) r.title      = d.title;
-  if (d.director  !== undefined) r.director   = d.director  ?? null;
-  if (d.year      !== undefined) r.year       = d.year      ?? null;
-  if (d.posterUrl !== undefined) r.poster_url = d.posterUrl ?? null;
-  if (d.tmdbId    !== undefined) r.tmdb_id    = d.tmdbId    ?? null;
+  if ("director" in d) r.director   = d.director  ?? null;
+  if ("year" in d) r.year       = d.year      ?? null;
+  if ("posterUrl" in d) r.poster_url = d.posterUrl ?? null;
+  if ("tmdbId" in d) r.tmdb_id    = d.tmdbId    ?? null;
   if (d.genres    !== undefined) r.genres     = d.genres    ?? [];
   if (d.status    !== undefined) r.status     = d.status;
-  if (d.rating    !== undefined) r.rating     = d.rating    ?? null;
-  if (d.notes     !== undefined) r.notes      = d.notes     ?? null;
-  if (d.watchedAt !== undefined) r.watched_at = d.watchedAt ?? null;
-  if (d.runtime   !== undefined) r.runtime    = d.runtime   ?? null;
+  if ("rating" in d) r.rating     = d.rating    ?? null;
+  if ("notes" in d) r.notes      = d.notes     ?? null;
+  if ("watchedAt" in d) r.watched_at = d.watchedAt ?? null;
+  if ("runtime" in d) r.runtime    = d.runtime   ?? null;
   return r;
 }
 
@@ -269,18 +270,18 @@ function fromTvShowRow(r: TvShowRow): TvShow {
 function toTvShowRow(d: Partial<TvShow>): Partial<TvShowRow> {
   const r: Partial<TvShowRow> = {};
   if (d.title     !== undefined) r.title      = d.title;
-  if (d.creator   !== undefined) r.creator    = d.creator   ?? null;
-  if (d.year      !== undefined) r.year       = d.year      ?? null;
-  if (d.posterUrl !== undefined) r.poster_url = d.posterUrl ?? null;
-  if (d.tmdbId    !== undefined) r.tmdb_id    = d.tmdbId    ?? null;
+  if ("creator" in d) r.creator    = d.creator   ?? null;
+  if ("year" in d) r.year       = d.year      ?? null;
+  if ("posterUrl" in d) r.poster_url = d.posterUrl ?? null;
+  if ("tmdbId" in d) r.tmdb_id    = d.tmdbId    ?? null;
   if (d.genres    !== undefined) r.genres     = d.genres    ?? [];
   if (d.status    !== undefined) r.status     = d.status;
-  if (d.rating    !== undefined) r.rating     = d.rating    ?? null;
-  if (d.notes     !== undefined) r.notes      = d.notes     ?? null;
-  if (d.watchedAt !== undefined) r.watched_at = d.watchedAt ?? null;
-  if (d.seasons   !== undefined) r.seasons    = d.seasons   ?? null;
-  if (d.episodes  !== undefined) r.episodes   = d.episodes  ?? null;
-  if (d.network   !== undefined) r.network    = d.network   ?? null;
+  if ("rating" in d) r.rating     = d.rating    ?? null;
+  if ("notes" in d) r.notes      = d.notes     ?? null;
+  if ("watchedAt" in d) r.watched_at = d.watchedAt ?? null;
+  if ("seasons" in d) r.seasons    = d.seasons   ?? null;
+  if ("episodes" in d) r.episodes   = d.episodes  ?? null;
+  if ("network" in d) r.network    = d.network   ?? null;
   return r;
 }
 
@@ -313,11 +314,11 @@ function toProblemLogRow(d: Partial<ProblemLogInput>): Partial<ProblemLogRow> {
   const r: Partial<ProblemLogRow> = {};
   if (d.entryDate          !== undefined) r.entry_date             = d.entryDate;
   if (d.title              !== undefined) r.title                  = d.title;
-  if (d.whatTheProblemWas  !== undefined) r.what_the_problem_was   = d.whatTheProblemWas  ?? null;
-  if (d.context            !== undefined) r.context                = d.context            ?? null;
-  if (d.whatDidntWork      !== undefined) r.what_didnt_work        = d.whatDidntWork      ?? null;
-  if (d.whatSolvedIt       !== undefined) r.what_solved_it         = d.whatSolvedIt       ?? null;
-  if (d.whyItWorked        !== undefined) r.why_it_worked          = d.whyItWorked        ?? null;
+  if ("whatTheProblemWas" in d) r.what_the_problem_was   = d.whatTheProblemWas  ?? null;
+  if ("context" in d) r.context                = d.context            ?? null;
+  if ("whatDidntWork" in d) r.what_didnt_work        = d.whatDidntWork      ?? null;
+  if ("whatSolvedIt" in d) r.what_solved_it         = d.whatSolvedIt       ?? null;
+  if ("whyItWorked" in d) r.why_it_worked          = d.whyItWorked        ?? null;
   if (d.tags               !== undefined) r.tags                   = d.tags               ?? [];
   return r;
 }
@@ -362,10 +363,10 @@ function fromOneProjectRow(r: OneProjectRow): OneProject {
 function toOneProjectRow(d: Partial<OneProjectInput>): Record<string, unknown> {
   const r: Record<string, unknown> = {};
   if (d.title       !== undefined) r.title       = d.title;
-  if (d.description !== undefined) r.description = d.description ?? null;
+  if ("description" in d) r.description = d.description ?? null;
   if (d.milestones  !== undefined) r.milestones  = d.milestones ?? [];
-  if (d.targetDate  !== undefined) r.target_date = d.targetDate  ?? null;
-  if (d.startedAt   !== undefined) r.started_at  = d.startedAt   ?? null;
+  if ("targetDate" in d) r.target_date = d.targetDate  ?? null;
+  if ("startedAt" in d) r.started_at  = d.startedAt   ?? null;
   if (d.active      !== undefined) r.active      = d.active;
   return r;
 }
@@ -423,14 +424,37 @@ function toShipLogRow(d: Partial<ShipLogInput>): Record<string, unknown> {
   const r: Record<string, unknown> = {};
   if (d.entryDate    !== undefined) r.entry_date  = d.entryDate;
   if (d.title        !== undefined) r.title       = d.title;
-  if (d.description  !== undefined) r.description = d.description ?? null;
-  if (d.url          !== undefined) r.url         = d.url         ?? null;
+  if ("description" in d) r.description = d.description ?? null;
+  if ("url" in d) r.url         = d.url         ?? null;
   if (d.type         !== undefined) r.type        = d.type;
   return r;
 }
 
 function fail(error: { message: string } | null, ctx: string): never {
   throw new Error(`[Supabase] ${ctx}: ${error?.message ?? "unknown error"}`);
+}
+
+/** A table whose migration was never run holds nothing to back up or clear. */
+const neverCreated = (error: { code?: string } | null) => error?.code === "PGRST205" || error?.code === "42P01";
+
+/** Every row of a table. Supabase hands out at most 1000 at a time. */
+async function allRows(table: string): Promise<unknown[]> {
+  const size = 1000;
+  const rows: unknown[] = [];
+  for (let from = 0; ; from += size) {
+    const { data, error } = await supabase.from(table).select("*").order("id").range(from, from + size - 1);
+    if (neverCreated(error)) return rows;
+    if (error) fail(error, `read ${table}`);
+    rows.push(...(data ?? []));
+    if ((data ?? []).length < size) return rows;
+  }
+}
+
+async function putRows(table: string, rows: object[], onConflict = "id"): Promise<void> {
+  for (let i = 0; i < rows.length; i += 500) {
+    const { error } = await supabase.from(table).upsert(rows.slice(i, i + 500), { onConflict });
+    if (error) fail(error, `restore ${table}`);
+  }
 }
 
 // ─── SupabaseRepository ───────────────────────────────────────
@@ -911,91 +935,92 @@ export class SupabaseRepository implements DataRepository {
   // ── Export / Import ──────────────────────────────────────────
   async exportAll(): Promise<ExportSnapshot> {
     const [c, p, t, l, d, b, m, tv, je, pl, jh, op, dw, ul, ws, sl] = await Promise.all([
-      supabase.from("clients").select("*"),
-      supabase.from("projects").select("*"),
-      supabase.from("tasks").select("*"),
-      supabase.from("time_logs").select("*"),
-      supabase.from("deliverables").select("*"),
-      supabase.from("books").select("*"),
-      supabase.from("movies").select("*"),
-      supabase.from("tv_shows").select("*"),
-      supabase.from("journal_entries").select("*"),
-      supabase.from("problem_logs").select("*"),
-      supabase.from("journal_habits").select("*"),
-      supabase.from("one_project").select("*"),
-      supabase.from("deep_work_logs").select("*"),
-      supabase.from("urge_logs").select("*"),
-      supabase.from("weekly_scorecards").select("*"),
-      supabase.from("ship_logs").select("*"),
+      allRows("clients"),
+      allRows("projects"),
+      allRows("tasks"),
+      allRows("time_logs"),
+      allRows("deliverables"),
+      allRows("books"),
+      allRows("movies"),
+      allRows("tv_shows"),
+      allRows("journal_entries"),
+      allRows("problem_logs"),
+      allRows("journal_habits"),
+      allRows("one_project"),
+      allRows("deep_work_logs"),
+      allRows("urge_logs"),
+      allRows("weekly_scorecards"),
+      allRows("ship_logs"),
     ]);
     return {
       version: 4 as const, exportedAt: now(),
-      clients:       ((c.data ?? []) as ClientRow[]).map(fromClientRow),
-      projects:      ((p.data ?? []) as ProjectRow[]).map(fromProjectRow),
-      tasks:         ((t.data ?? []) as TaskRow[]).map(fromTaskRow),
-      timeLogs:      ((l.data ?? []) as TimeLogRow[]).map(fromTimeLogRow),
-      deliverables:  ((d.data ?? []) as DeliverableRow[]).map(fromDeliverableRow),
-      books:         ((b.data ?? []) as BookRow[]).map(fromBookRow),
-      movies:        ((m.data ?? []) as MovieRow[]).map(fromMovieRow),
-      tvShows:       ((tv.data ?? []) as TvShowRow[]).map(fromTvShowRow),
-      journalEntries: ((je.data ?? []) as JournalEntryRow[]).map(fromJournalEntryRow),
-      problemLogs:   ((pl.data ?? []) as ProblemLogRow[]).map(fromProblemLogRow),
-      journalHabits: ((jh.data ?? []) as JournalHabitRow[]).map(fromJournalHabitRow),
-      oneProjects:      ((op.data ?? []) as OneProjectRow[]).map(fromOneProjectRow),
-      deepWorkLogs:     ((dw.data ?? []) as DeepWorkLogRow[]).map(fromDeepWorkLogRow),
-      urgeLogs:         ((ul.data ?? []) as UrgeLogRow[]).map(fromUrgeLogRow),
-      weeklyScorecards: ((ws.data ?? []) as WeeklyScorecardRow[]).map(fromWeeklyScorecardRow),
-      shipLogs:         ((sl.data ?? []) as ShipLogRow[]).map(fromShipLogRow),
+      clients:       (c as ClientRow[]).map(fromClientRow),
+      projects:      (p as ProjectRow[]).map(fromProjectRow),
+      tasks:         (t as TaskRow[]).map(fromTaskRow),
+      timeLogs:      (l as TimeLogRow[]).map(fromTimeLogRow),
+      deliverables:  (d as DeliverableRow[]).map(fromDeliverableRow),
+      books:         (b as BookRow[]).map(fromBookRow),
+      movies:        (m as MovieRow[]).map(fromMovieRow),
+      tvShows:       (tv as TvShowRow[]).map(fromTvShowRow),
+      journalEntries: (je as JournalEntryRow[]).map(fromJournalEntryRow),
+      problemLogs:   (pl as ProblemLogRow[]).map(fromProblemLogRow),
+      journalHabits: (jh as JournalHabitRow[]).map(fromJournalHabitRow),
+      oneProjects:      (op as OneProjectRow[]).map(fromOneProjectRow),
+      deepWorkLogs:     (dw as DeepWorkLogRow[]).map(fromDeepWorkLogRow),
+      urgeLogs:         (ul as UrgeLogRow[]).map(fromUrgeLogRow),
+      weeklyScorecards: (ws as WeeklyScorecardRow[]).map(fromWeeklyScorecardRow),
+      shipLogs:         (sl as ShipLogRow[]).map(fromShipLogRow),
     };
   }
 
   async importAll(snapshot: ExportSnapshot, merge = false): Promise<void> {
     if (!merge) await this.clearAll();
     await Promise.all([
-      supabase.from("clients").upsert(snapshot.clients.map(e => ({ ...toClientRow(e), id: e.id, created_at: e.createdAt }))),
-      supabase.from("books").upsert(snapshot.books.map(e => ({ ...toBookRow(e), id: e.id, created_at: e.createdAt }))),
-      supabase.from("movies").upsert(snapshot.movies.map(e => ({ ...toMovieRow(e), id: e.id, created_at: e.createdAt }))),
-      supabase.from("tv_shows").upsert((snapshot.tvShows ?? []).map(e => ({ ...toTvShowRow(e), id: e.id, created_at: e.createdAt }))),
-      supabase.from("journal_entries").upsert((snapshot.journalEntries ?? []).map(e => ({
+      putRows("clients", snapshot.clients.map(e => ({ ...toClientRow(e), id: e.id, created_at: e.createdAt }))),
+      putRows("books", snapshot.books.map(e => ({ ...toBookRow(e), id: e.id, created_at: e.createdAt }))),
+      putRows("movies", snapshot.movies.map(e => ({ ...toMovieRow(e), id: e.id, created_at: e.createdAt }))),
+      putRows("tv_shows", (snapshot.tvShows ?? []).map(e => ({ ...toTvShowRow(e), id: e.id, created_at: e.createdAt }))),
+      putRows("journal_entries", (snapshot.journalEntries ?? []).map(e => ({
         id: e.id, date: e.date, mood: e.mood ?? null, energy: e.energy ?? null,
         free_write: e.freeWrite ?? null, wins: e.wins, ideas: e.ideas,
         tomorrow_focus: e.tomorrowFocus ?? null, habits: e.habits,
         updated_at: e.updatedAt, created_at: e.createdAt,
-      }))),
-      supabase.from("problem_logs").upsert((snapshot.problemLogs ?? []).map(e => ({
+      })), "date"),
+      putRows("problem_logs", (snapshot.problemLogs ?? []).map(e => ({
         ...toProblemLogRow(e), id: e.id, created_at: e.createdAt, updated_at: e.updatedAt,
       }))),
-      supabase.from("journal_habits").upsert((snapshot.journalHabits ?? []).map(e => ({
+      putRows("journal_habits", (snapshot.journalHabits ?? []).map(e => ({
         id: e.id, name: e.name, order: e.order, active: e.active, created_at: e.createdAt,
       }))),
+      putRows("one_project", (snapshot.oneProjects ?? []).map(e => ({ ...toOneProjectRow(e), id: e.id, created_at: e.createdAt }))),
+      putRows("deep_work_logs", (snapshot.deepWorkLogs ?? []).map(e => ({ ...toDeepWorkLogRow(e), id: e.id, created_at: e.createdAt }))),
+      putRows("urge_logs", (snapshot.urgeLogs ?? []).map(e => ({
+        id: e.id, entry_date: e.entryDate, urge: e.urge, avoiding: e.avoiding ?? null, logged_at: e.loggedAt, created_at: e.createdAt,
+      }))),
+      putRows("weekly_scorecards", (snapshot.weeklyScorecards ?? []).map(e => ({
+        id: e.id, week_start: e.weekStart, deep_work_score: e.deepWorkScore ?? null, shipped_score: e.shippedScore ?? null,
+        one_project_score: e.oneProjectScore ?? null, notes: e.notes ?? null, created_at: e.createdAt, updated_at: e.updatedAt,
+      })), "week_start"),
+      putRows("ship_logs", (snapshot.shipLogs ?? []).map(e => ({ ...toShipLogRow(e), id: e.id, created_at: e.createdAt }))),
     ]);
     await Promise.all([
-      supabase.from("projects").upsert(snapshot.projects.map(e => ({ ...toProjectRow(e), id: e.id, created_at: e.createdAt }))),
+      putRows("projects", snapshot.projects.map(e => ({ ...toProjectRow(e), id: e.id, created_at: e.createdAt }))),
     ]);
     await Promise.all([
-      supabase.from("tasks").upsert(snapshot.tasks.map(e => ({ ...toTaskRow(e), id: e.id, order: e.order, created_at: e.createdAt }))),
-      supabase.from("time_logs").upsert(snapshot.timeLogs.map(e => ({ ...toTimeLogRow(e), id: e.id, created_at: e.createdAt }))),
-      supabase.from("deliverables").upsert(snapshot.deliverables.map(e => ({ ...toDeliverableRow(e), id: e.id, created_at: e.createdAt }))),
+      putRows("tasks", snapshot.tasks.map(e => ({ ...toTaskRow(e), id: e.id, order: e.order, created_at: e.createdAt }))),
+      putRows("time_logs", snapshot.timeLogs.map(e => ({ ...toTimeLogRow(e), id: e.id, created_at: e.createdAt }))),
+      putRows("deliverables", snapshot.deliverables.map(e => ({ ...toDeliverableRow(e), id: e.id, created_at: e.createdAt }))),
     ]);
   }
 
   async clearAll(): Promise<void> {
-    await supabase.from("tasks").delete().not("id", "is", null);
-    await supabase.from("time_logs").delete().not("id", "is", null);
-    await supabase.from("deliverables").delete().not("id", "is", null);
-    await supabase.from("projects").delete().not("id", "is", null);
-    await supabase.from("clients").delete().not("id", "is", null);
-    await supabase.from("books").delete().not("id", "is", null);
-    await supabase.from("movies").delete().not("id", "is", null);
-    await supabase.from("tv_shows").delete().not("id", "is", null);
-    await supabase.from("journal_entries").delete().not("id", "is", null);
-    await supabase.from("problem_logs").delete().not("id", "is", null);
-    await supabase.from("journal_habits").delete().not("id", "is", null);
-    await supabase.from("one_project").delete().not("id", "is", null);
-    await supabase.from("deep_work_logs").delete().not("id", "is", null);
-    await supabase.from("urge_logs").delete().not("id", "is", null);
-    await supabase.from("weekly_scorecards").delete().not("id", "is", null);
-    await supabase.from("ship_logs").delete().not("id", "is", null);
+    for (const table of [
+      "tasks", "time_logs", "deliverables", "projects", "clients", "books", "movies", "tv_shows",
+      "journal_entries", "problem_logs", "journal_habits", "one_project", "deep_work_logs", "urge_logs", "weekly_scorecards", "ship_logs",
+    ]) {
+      const { error } = await supabase.from(table).delete().not("id", "is", null);
+      if (error && !neverCreated(error)) fail(error, `clearAll ${table}`);
+    }
   }
 }
 

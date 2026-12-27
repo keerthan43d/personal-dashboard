@@ -1,406 +1,155 @@
 "use client";
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 import Link from "next/link";
-import {
-  Users, BookOpen, Film, Clock, DollarSign,
-  TrendingUp, ArrowRight, CheckCircle2,
-} from "lucide-react";
-import { Topbar }    from "@/components/layout/topbar";
-import { PageShell } from "@/components/shared/page-shell";
-import { StarRating } from "@/components/shared/star-rating";
-import { StatusBadge } from "@/components/shared/status-badge";
-import { Progress }  from "@/components/ui/progress";
-import { repo }      from "@/lib/db";
-import { fmt, isDueSoon, isOverdue, lastNDays } from "@/lib/utils/date";
-import { formatCurrency, formatHours, initials, taskProgress } from "@/lib/utils/format";
-import { cn } from "@/lib/utils";
-import type { Client, Project, Book, Movie, TimeLog, Task } from "@/lib/db/schemas";
+import { addDays, format, parseISO } from "date-fns";
+import { KineticPage, useToday } from "@/components/kinetic/page";
+import { Hero, Loading, type LoadState } from "@/components/kinetic/layout";
+import { Rolling, Tile, TileHead } from "@/components/kinetic/parts";
+import { HUES, type Hue } from "@/components/kinetic/hues";
+import { dueText, isHere, isOpen, toCollect } from "@/components/clients/work";
+import { Cover } from "@/components/media/cover";
+import { repo } from "@/lib/db";
+import { taskProgress } from "@/lib/utils/format";
+import type { Book, Client, Movie, Project, Task } from "@/lib/db/schemas";
+import "@/components/media/media.css";
+import "@/components/dashboard/dashboard.css";
 
-interface DashData {
-  clients:  Client[];
-  projects: Project[];
-  tasks:    Task[];
-  timeLogs: TimeLog[];
-  books:    Book[];
-  movies:   Movie[];
-}
+type Data = { clients: Client[]; projects: Project[]; tasks: Task[]; books: Book[]; movies: Movie[] };
+
+const iso = (d: Date) => format(d, "yyyy-MM-dd");
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export default function DashboardPage() {
-  const [data, setData]     = useState<DashData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const today = useToday();
+  const [data, setData] = useState<Data | null>(null);
+  const [state, setState] = useState<LoadState>("loading");
 
   useEffect(() => {
-    Promise.all([
-      repo.listClients(),
-      repo.listProjects(),
-      repo.listTasks(),
-      repo.listTimeLogs(),
-      repo.listBooks(),
-      repo.listMovies(),
-    ]).then(([clients, projects, tasks, timeLogs, books, movies]) => {
-      setData({ clients, projects, tasks, timeLogs, books, movies });
-      setLoading(false);
-    });
-  }, []);
-
-  if (loading || !data) {
-    return (
-      <>
-        <Topbar title="Dashboard" />
-        <PageShell>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-24 skeleton" />
-            ))}
-          </div>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="h-64 skeleton" />
-            ))}
-          </div>
-        </PageShell>
-      </>
+    if (state !== "loading") return;
+    Promise.all([repo.listClients(), repo.listProjects(), repo.listTasks(), repo.listBooks(), repo.listMovies()]).then(
+      ([clients, projects, tasks, books, movies]) => { setData({ clients, projects, tasks, books, movies }); setState("ready"); },
+      (e) => { console.error("[Dashboard] load error:", e); setState("failed"); },
     );
-  }
+  }, [state]);
 
-  const { clients, projects, tasks, timeLogs, books, movies } = data;
+  const now = parseISO(today);
+  return (
+    <KineticPage title="Dashboard">
+      <Hero sub={data ? <Summary data={data} today={today} /> : format(now, "d MMMM yyyy")}><span>{format(now, "EEEE")}</span></Hero>
+      {data ? <Board data={data} today={today} /> : <Loading state={state} what="your dashboard" onRetry={() => setState("loading")} />}
+    </KineticPage>
+  );
+}
 
-  // ── Computed stats ──────────────────────────────────────────
-  const activeClients  = clients.filter((c) => c.status === "active");
-  const activeProjects = projects.filter((p) => p.status === "active");
-  const totalOwed      = projects
-    .filter((p) => p.paymentStatus !== "paid" && p.paymentAmount)
-    .reduce((s, p) => s + (p.paymentAmount ?? 0), 0);
+/** Work that is still open, for clients who aren't archived. */
+function openWork({ clients, projects, tasks }: Data) {
+  const current = clients.filter(isHere);
+  const jobs = projects.filter((p) => isOpen(p) && current.some((c) => c.id === p.clientId));
+  const steps = tasks.filter((t) => (t.projectId ? jobs.some((p) => p.id === t.projectId) : current.some((c) => c.id === t.clientId)));
+  return { current, jobs, steps, todo: steps.filter((t) => !t.done) };
+}
 
-  const today  = fmt.iso(new Date());
-  const weekStart = (() => { const d = new Date(); d.setDate(d.getDate() - d.getDay() + 1); return fmt.iso(d); })();
-  const weekHours  = timeLogs.filter((l) => l.date >= weekStart && l.date <= today)
-                             .reduce((s, l) => s + l.hours, 0);
+function Summary({ data, today }: { data: Data; today: string }) {
+  const { jobs, todo } = openWork(data);
+  const late = jobs.filter((p) => p.deadline && p.deadline < today).length;
+  return <>{format(parseISO(today), "d MMMM yyyy")}. {todo.length ? count(todo.length, "open task") : "No open tasks"}{late ? `, and ${count(late, "job is", "jobs are")} late.` : ". Nothing is late."}</>;
+}
 
-  const upcomingDeadlines = projects
-    .filter((p) => p.deadline && p.status !== "done" && (isDueSoon(p.deadline, 7) || isOverdue(p.deadline)))
-    .sort((a, b) => (a.deadline! > b.deadline! ? 1 : -1))
-    .slice(0, 5);
+function Board({ data, today }: { data: Data; today: string }) {
+  const { clients, projects } = data;
+  const { current, jobs, steps, todo } = openWork(data);
+  const busy = current.filter((c) => jobs.some((p) => p.clientId === c.id)).length;
+  const nameOf = (id: string) => clients.find((c) => c.id === id)?.name;
 
-  const pendingTasks = tasks.filter((t) => !t.done).slice(0, 8);
+  const collect = toCollect(projects, clients);
+  const priced = projects.filter((p) => p.paymentAmount);
+  const horizon = iso(addDays(parseISO(today), 7));
+  const due = jobs.filter((p) => p.deadline && p.deadline <= horizon).sort((a, b) => a.deadline!.localeCompare(b.deadline!));
 
-  const recentBooks  = [...books]
-    .filter((b) => b.status === "finished" || b.status === "reading")
-    .sort((a, b) => (b.finishedAt ?? b.createdAt) > (a.finishedAt ?? a.createdAt) ? 1 : -1)
-    .slice(0, 4);
-
-  const recentMovies = [...movies]
-    .filter((m) => m.status === "watched")
-    .sort((a, b) => (b.watchedAt ?? b.createdAt) > (a.watchedAt ?? a.createdAt) ? 1 : -1)
-    .slice(0, 4);
-
-  const heatDays = lastNDays(35);
-  const heatMap: Record<string, number> = {};
-  for (const l of timeLogs) { heatMap[l.date] = (heatMap[l.date] ?? 0) + l.hours; }
-  const maxHeat = Math.max(...Object.values(heatMap), 0.1);
-
-  const kpis = [
-    { label: "Active Clients",  value: activeClients.length,  icon: Users,      color: "text-[#FFD600]", href: "/clients" },
-    { label: "Active Projects", value: activeProjects.length, icon: TrendingUp,  color: "text-white/70",  href: "/clients" },
-    { label: "This Week",       value: formatHours(weekHours), icon: Clock,      color: "text-[#FFD600]", href: "/clients" },
-    { label: "Owed",            value: totalOwed > 0 ? formatCurrency(totalOwed) : "—",
-      icon: DollarSign, color: totalOwed > 0 ? "text-[#E60012]" : "text-white/50", href: "/clients" },
-  ];
+  const books = data.books.filter((b) => b.status === "finished" || b.status === "reading")
+    .sort((a, b) => (b.finishedAt ?? b.createdAt).localeCompare(a.finishedAt ?? a.createdAt)).slice(0, 4);
+  const films = data.movies.filter((m) => m.status === "watched")
+    .sort((a, b) => (b.watchedAt ?? b.createdAt).localeCompare(a.watchedAt ?? a.createdAt)).slice(0, 4);
 
   return (
     <>
-      <Topbar
-        title="Dashboard"
-        subtitle={`${fmt.date(new Date())} · ${activeClients.length} active client${activeClients.length !== 1 ? "s" : ""}`}
-      />
+      <div className="da-now">
+        <Figure hue={HUES.marigold} title="Clients" level={current.length ? busy / current.length : 0} note={busy ? `${busy} with open jobs` : "no open jobs"}><Rolling text={String(current.length)} /></Figure>
+        <Figure hue={HUES.sky} title="Open jobs" level={steps.length ? 1 - todo.length / steps.length : 0} note={steps.length ? `${steps.length - todo.length} of ${steps.length} steps done` : "no steps added"}><Rolling text={String(jobs.length)} /></Figure>
+        <Figure hue={HUES.pink} title="Still to be paid" level={priced.length ? priced.filter((p) => p.paymentStatus === "paid").length / priced.length : 0} note={priced.length ? `${priced.filter((p) => p.paymentStatus === "paid").length} of ${priced.length} jobs paid` : "no prices added"}>{collect || "Nothing"}</Figure>
+      </div>
 
-      <PageShell>
-        {/* ── KPI row ─────────────────────────────────────── */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          {kpis.map(({ label, value, icon: Icon, color, href }, i) => (
-            <motion.div key={label}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.06, duration: 0.2, ease: "linear" }}
-            >
-              <Link href={href}>
-                <div className="card-hover group border border-white/10 bg-[#080808] p-4 hover:border-white/18 transition-all duration-150 cursor-pointer">
-                  <div className="flex items-start justify-between mb-3">
-                    <div className={cn("w-8 h-8 bg-white/[0.04] flex items-center justify-center", color)}>
-                      <Icon className="w-4 h-4" strokeWidth={1.75} />
-                    </div>
-                    <ArrowRight className="w-3.5 h-3.5 text-white/20 group-hover:text-white/50 transition-colors duration-150" />
-                  </div>
-                  <p className={cn("font-numeric text-2xl font-black", color)}>{value}</p>
-                  <p className="text-[10px] font-black tracking-[0.1em] uppercase text-white/55 mt-1">{label}</p>
-                </div>
-              </Link>
-            </motion.div>
-          ))}
-        </div>
+      <div className="vb-grid da-grid">
+        <Tile hue={HUES.coral} level={jobs.length ? due.length / jobs.length : 0} label="Due soon">
+          <TileHead title="Due soon"><p>next 7 days</p></TileHead>
+          {due.length ? (
+            <ul className="da-list">
+              {due.slice(0, 5).map((p) => {
+                const d = dueText(p.deadline!, today);
+                return <li key={p.id}><Link href={`/clients/${p.clientId}`}><span><b>{p.title}</b><small>{nameOf(p.clientId)}</small></span><em data-late={d.late}>{d.text}</em></Link></li>;
+              })}
+            </ul>
+          ) : <p className="da-none">Nothing is due this week.</p>}
+          {due.length > 5 && <p className="da-more">{due.length - 5} more in Clients</p>}
+        </Tile>
 
-        {/* ── Main 3-col grid ─────────────────────────────── */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+        <Tile hue={HUES.marigold} level={steps.length ? 1 - todo.length / steps.length : 0} label="Open tasks">
+          <TileHead title="Open tasks"><p>{todo.length} to do</p></TileHead>
+          {todo.length ? (
+            <ul className="da-list">
+              {todo.slice(0, 5).map((t) => <li key={t.id}><Link href={`/clients/${t.clientId}`}><span><b>{t.title}</b><small>{[projects.find((p) => p.id === t.projectId)?.title, nameOf(t.clientId)].filter(Boolean).join(", ")}</small></span></Link></li>)}
+            </ul>
+          ) : <p className="da-none">Every task is done.</p>}
+          {todo.length > 5 && <p className="da-more">{todo.length - 5} more in Clients</p>}
+        </Tile>
 
-          {/* Col 1: Upcoming deadlines + Tasks */}
-          <div className="space-y-4">
-            {/* Deadlines */}
-            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, ease: "linear" }}
-              className="border border-white/10 bg-[#080808] p-4">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-sans font-black text-[11px] tracking-[0.1em] uppercase text-white">Upcoming Deadlines</h3>
-                <Link href="/clients" className="text-[10px] text-white/55 hover:text-[#FFD600] transition-colors duration-150 link-draw">
-                  View all →
-                </Link>
-              </div>
+        <Tile hue={HUES.violet} level={projects.length ? 1 - jobs.length / projects.length : 0} label="Jobs in progress" wide>
+          <TileHead title="In progress"><p>{count(jobs.length, "job")}</p></TileHead>
+          {jobs.length ? (
+            <ul className="da-list">
+              {jobs.slice(0, 5).map((p) => {
+                const own = steps.filter((t) => t.projectId === p.id);
+                const pct = taskProgress(own.length, own.filter((t) => t.done).length);
+                return (
+                  <li key={p.id}><Link href={`/clients/${p.clientId}`}>
+                    <span><b>{p.title}</b><small>{nameOf(p.clientId)}</small>{own.length > 0 && <span className="da-bar"><i style={{ width: `${pct}%` }} /></span>}</span>
+                    <em>{own.length ? `${pct}%` : "no steps"}</em>
+                  </Link></li>
+                );
+              })}
+            </ul>
+          ) : <p className="da-none">No open jobs. Add the next one in Clients.</p>}
+          {jobs.length > 5 && <p className="da-more">{jobs.length - 5} more in Clients</p>}
+        </Tile>
+      </div>
 
-              {upcomingDeadlines.length === 0 ? (
-                <div className="flex items-center gap-2 text-xs text-white/55 py-3">
-                  <CheckCircle2 className="w-4 h-4 text-white/20" />
-                  No upcoming deadlines
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {upcomingDeadlines.map((proj) => {
-                    const client   = clients.find((c) => c.id === proj.clientId);
-                    const overdue  = isOverdue(proj.deadline!);
-                    const dueSoon  = isDueSoon(proj.deadline!);
-                    return (
-                      <Link key={proj.id} href={`/clients/${proj.clientId}`}>
-                        <div className="group flex items-center gap-2.5 p-2.5 hover:bg-white/[0.03] transition-colors duration-150 cursor-pointer">
-                          <div className={cn(
-                            "w-1.5 h-1.5 flex-shrink-0",
-                            overdue ? "bg-[#E60012]" : dueSoon ? "bg-[#FFD600]" : "bg-white/20"
-                          )} />
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-medium text-white/80 truncate">{proj.title}</p>
-                            <p className="text-[10px] text-white/55 truncate">{client?.name}</p>
-                          </div>
-                          <span className={cn(
-                            "text-[10px] font-numeric flex-shrink-0",
-                            overdue ? "text-[#E60012]" : dueSoon ? "text-[#FFD600]" : "text-white/55"
-                          )}>
-                            {fmt.short(proj.deadline!)}
-                          </span>
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
-            </motion.div>
-
-            {/* Pending tasks */}
-            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.24, ease: "linear" }}
-              className="border border-white/10 bg-[#080808] p-4">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-sans font-black text-[11px] tracking-[0.1em] uppercase text-white">Open Tasks</h3>
-                <span className="text-[10px] text-white/55">{tasks.filter((t) => !t.done).length} pending</span>
-              </div>
-
-              {pendingTasks.length === 0 ? (
-                <div className="flex items-center gap-2 text-xs text-white/55 py-3">
-                  <CheckCircle2 className="w-4 h-4 text-white/20" />
-                  All tasks complete
-                </div>
-              ) : (
-                <div className="space-y-1.5">
-                  {pendingTasks.map((task) => {
-                    const proj   = projects.find((p) => p.id === task.projectId);
-                    const client = clients.find((c) => c.id === task.clientId);
-                    return (
-                      <Link key={task.id} href={`/clients/${task.clientId}`}>
-                        <div className="flex items-start gap-2 py-1.5 px-1 hover:bg-white/[0.03] transition-colors duration-150 cursor-pointer group">
-                          <div className="w-3.5 h-3.5 border border-white/20 flex-shrink-0 mt-0.5 group-hover:border-[#FFD600]/40 transition-colors duration-150" />
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs text-white/70 leading-snug truncate">{task.title}</p>
-                            {(proj || client) && (
-                              <p className="text-[10px] text-white/55 truncate">{proj?.title ?? client?.name}</p>
-                            )}
-                          </div>
-                        </div>
-                      </Link>
-                    );
-                  })}
-                  {tasks.filter((t) => !t.done).length > 8 && (
-                    <p className="text-[10px] text-white/45 text-center pt-1">
-                      +{tasks.filter((t) => !t.done).length - 8} more
-                    </p>
-                  )}
-                </div>
-              )}
-            </motion.div>
-          </div>
-
-          {/* Col 2: Activity heatmap + Active projects */}
-          <div className="space-y-4">
-            {/* Heatmap */}
-            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.22, ease: "linear" }}
-              className="border border-white/10 bg-[#080808] p-4">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-sans font-black text-[11px] tracking-[0.1em] uppercase text-white">Activity</h3>
-                <span className="font-numeric text-[10px] text-[#FFD600]">{formatHours(weekHours)} this week</span>
-              </div>
-              <div className="grid gap-1" style={{ gridTemplateColumns: "repeat(7, 1fr)" }}>
-                {["M","T","W","T","F","S","S"].map((d, i) => (
-                  <div key={i} className="text-[9px] text-white/45 text-center pb-1">{d}</div>
-                ))}
-                {heatDays.map((day) => {
-                  const h = heatMap[day] ?? 0;
-                  const intensity = h === 0 ? 0 : Math.min(1, h / maxHeat);
-                  return (
-                    <div key={day} title={`${day}: ${h}h`}
-                      className="aspect-square cursor-default transition-colors duration-150 hover:brightness-125"
-                      style={{
-                        backgroundColor: h === 0
-                          ? "rgba(255,255,255,0.04)"
-                          : `rgba(255,214,0,${0.12 + intensity * 0.85})`,
-                      }}
-                    />
-                  );
-                })}
-              </div>
-              <div className="flex items-center justify-between mt-2 text-[9px] text-white/45">
-                <span>35 days ago</span>
-                <span>Today</span>
-              </div>
-            </motion.div>
-
-            {/* Active projects */}
-            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.26, ease: "linear" }}
-              className="border border-white/10 bg-[#080808] p-4">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-sans font-black text-[11px] tracking-[0.1em] uppercase text-white">Active Projects</h3>
-                <span className="text-[10px] text-white/55">{activeProjects.length}</span>
-              </div>
-
-              {activeProjects.length === 0 ? (
-                <p className="text-xs text-white/55 py-3">No active projects</p>
-              ) : (
-                <div className="space-y-3">
-                  {activeProjects.slice(0, 4).map((proj) => {
-                    const client     = clients.find((c) => c.id === proj.clientId);
-                    const projTasks  = tasks.filter((t) => t.projectId === proj.id);
-                    const doneTasks  = projTasks.filter((t) => t.done);
-                    const pct        = taskProgress(projTasks.length, doneTasks.length);
-                    return (
-                      <Link key={proj.id} href={`/clients/${proj.clientId}`}>
-                        <div className="group cursor-pointer">
-                          <div className="flex items-center justify-between mb-1">
-                            <p className="text-xs font-medium text-white/80 truncate flex-1">{proj.title}</p>
-                            <span className="text-[10px] font-numeric text-white/55 ml-2 flex-shrink-0">{pct}%</span>
-                          </div>
-                          {client && (
-                            <p className="text-[10px] text-white/55 mb-1.5">{client.name}</p>
-                          )}
-                          <div className="h-0.5 bg-white/[0.06] overflow-hidden">
-                            <motion.div className="h-full bg-[#FFD600]"
-                              initial={{ width: 0 }}
-                              animate={{ width: `${pct}%` }}
-                              transition={{ delay: 0.4, duration: 0.5, ease: "linear" }}
-                            />
-                          </div>
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
-            </motion.div>
-          </div>
-
-          {/* Col 3: Recent books + movies */}
-          <div className="space-y-4">
-            {/* Books */}
-            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.28, ease: "linear" }}
-              className="border border-white/10 bg-[#080808] p-4">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-sans font-black text-[11px] tracking-[0.1em] uppercase text-white flex items-center gap-2">
-                  <BookOpen className="w-3.5 h-3.5 text-white/55" />
-                  Library
-                </h3>
-                <Link href="/books" className="text-[10px] text-white/55 hover:text-[#FFD600] transition-colors duration-150 link-draw">
-                  View all →
-                </Link>
-              </div>
-
-              {recentBooks.length === 0 ? (
-                <p className="text-xs text-white/55 py-2">No books yet</p>
-              ) : (
-                <div className="space-y-2.5">
-                  {recentBooks.map((book) => (
-                    <Link key={book.id} href={`/books/${book.id}`}>
-                      <div className="group flex items-center gap-3 hover:bg-white/[0.03] p-1.5 -mx-1.5 transition-colors duration-150 cursor-pointer">
-                        <div className="w-8 h-11 border border-white/10 overflow-hidden flex-shrink-0 bg-[#111111]">
-                          {book.coverUrl ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={book.coverUrl} alt={book.title} className="w-full h-full object-cover" />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center">
-                              <BookOpen className="w-3 h-3 text-white/20" />
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-medium text-white/80 truncate">{book.title}</p>
-                          <p className="text-[10px] text-white/55 truncate">{book.author}</p>
-                          <StarRating value={book.rating ?? 0} readonly />
-                        </div>
-                        <StatusBadge status={book.status} />
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </motion.div>
-
-            {/* Movies */}
-            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.32, ease: "linear" }}
-              className="border border-white/10 bg-[#080808] p-4">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-sans font-black text-[11px] tracking-[0.1em] uppercase text-white flex items-center gap-2">
-                  <Film className="w-3.5 h-3.5 text-white/55" />
-                  Visions
-                </h3>
-                <Link href="/movies" className="text-[10px] text-white/55 hover:text-[#FFD600] transition-colors duration-150 link-draw">
-                  View all →
-                </Link>
-              </div>
-
-              {recentMovies.length === 0 ? (
-                <p className="text-xs text-white/55 py-2">No movies yet</p>
-              ) : (
-                <div className="space-y-2.5">
-                  {recentMovies.map((movie) => (
-                    <Link key={movie.id} href={`/movies/${movie.id}`}>
-                      <div className="group flex items-center gap-3 hover:bg-white/[0.03] p-1.5 -mx-1.5 transition-colors duration-150 cursor-pointer">
-                        <div className="w-8 h-11 border border-white/10 overflow-hidden flex-shrink-0 bg-[#111111]">
-                          {movie.posterUrl ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={movie.posterUrl} alt={movie.title} className="w-full h-full object-cover" />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center">
-                              <Film className="w-3 h-3 text-white/20" />
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-medium text-white/80 truncate">{movie.title}</p>
-                          <p className="text-[10px] text-white/55 truncate">
-                            {movie.director ?? ""}{movie.year ? ` · ${movie.year}` : ""}
-                          </p>
-                          <StarRating value={movie.rating ?? 0} readonly />
-                        </div>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </motion.div>
-          </div>
-        </div>
-      </PageShell>
+      <Shelf title="Reading" href="/books" all="Library" empty="No books yet.">
+        {books.map((b) => <Link key={b.id} href={`/books/${b.id}`}><Cover shape="book" item={{ title: b.title, by: b.author, image: b.coverUrl, takeaways: b.takeaways }} /><b>{b.title}</b><small>{b.status === "reading" ? "Reading now" : b.rating ? `${b.rating} out of 5` : "Finished"}</small></Link>)}
+      </Shelf>
+      <Shelf title="Watched lately" href="/movies" all="Visions" empty="No films watched yet.">
+        {films.map((m) => <Link key={m.id} href={`/movies/${m.id}`}><Cover shape="film" item={{ title: m.title, by: m.director, image: m.posterUrl }} /><b>{m.title}</b><small>{m.rating ? `${m.rating} out of 10` : m.year}</small></Link>)}
+      </Shelf>
     </>
+  );
+}
+
+function Figure({ hue, title, level, note, children }: { hue: Hue; title: string; level: number; note: string; children: React.ReactNode }) {
+  return (
+    <Link href="/clients" className="vb-tile-link">
+      <Tile hue={hue} level={level * 0.94} label={title}>
+        <TileHead title={title} />
+        <div className="vb-big">{children}</div>
+        <p>{note}</p>
+      </Tile>
+    </Link>
+  );
+}
+
+function Shelf({ title, href, all, empty, children }: { title: string; href: string; all: string; empty: string; children: React.ReactNode[] }) {
+  return (
+    <section>
+      <div className="kx-bar" style={{ marginTop: 64 }}><h2 className="vb-h">{title}</h2><Link href={href} className="kx-textlink">Open {all}</Link></div>
+      {children.length ? <div className="da-shelf">{children}</div> : <p className="vb-empty">{empty}</p>}
+    </section>
   );
 }

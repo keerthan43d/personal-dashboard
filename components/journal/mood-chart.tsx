@@ -1,94 +1,54 @@
 "use client";
-import { useMemo } from "react";
-import { format, subDays, parseISO } from "date-fns";
-import {
-  LineChart, Line, XAxis, YAxis, Tooltip,
-  ResponsiveContainer, CartesianGrid, Dot,
-} from "recharts";
-import { MOOD_COLORS } from "@/lib/journal-constants";
+import { format, parseISO, subDays } from "date-fns";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { ENERGY_LABELS, MOOD_LABELS } from "@/lib/journal-constants";
 import type { JournalEntry } from "@/lib/db/schemas";
 
-interface Props {
-  entries: JournalEntry[];
-  days:    30 | 90 | 365;
+const MOOD = "#5B3DF5";
+const ENERGY = "#C2410C";
+const tick = { fill: "#16121f", fontSize: 13, fontWeight: 600 };
+
+/** Mood and energy, one point per day. Every day has its place, so gaps look like gaps. */
+export function MoodChart({ entries, days, today }: { entries: JournalEntry[]; days: number; today: string }) {
+  const byDate = new Map(entries.map((e) => [e.date, e]));
+  const end = parseISO(today);
+  const data = Array.from({ length: days }, (_, i) => {
+    const date = format(subDays(end, days - 1 - i), "yyyy-MM-dd");
+    const e = byDate.get(date);
+    return { date, mood: e?.mood || null, energy: e?.energy || null };
+  });
+  if (!data.some((d) => d.mood || d.energy)) return <p style={{ marginTop: 18, fontWeight: 600 }}>No mood or energy logged in this time. Pick a face in the Journal to start.</p>;
+  const dot = days <= 90;
+  return (
+    <div className="in-plot">
+      <ResponsiveContainer width="100%" height={260}>
+        <LineChart data={data} margin={{ top: 8, right: 12, left: -26, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke="rgba(22,18,31,.12)" />
+          <XAxis dataKey="date" tick={tick} axisLine={false} tickLine={false} minTickGap={40} tickFormatter={(d: string) => format(parseISO(d), days > 90 ? "MMM" : "d MMM")} />
+          <YAxis domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} tick={tick} axisLine={false} tickLine={false} />
+          <Tooltip cursor={{ stroke: "#16121f", strokeWidth: 1 }} content={({ active, payload }) => {
+            const p = payload?.[0]?.payload as (typeof data)[number] | undefined;
+            if (!active || !p) return null;
+            return (
+              <div className="in-tip">
+                {format(parseISO(p.date), "EEE d MMM")}<br />
+                {p.mood ? `Mood: ${MOOD_LABELS[p.mood]}` : "No mood"}<br />{p.energy ? `Energy: ${ENERGY_LABELS[p.energy]}` : "No energy"}
+              </div>
+            );
+          }} />
+          <Line type="linear" dataKey="energy" stroke={ENERGY} strokeWidth={2} strokeDasharray="6 4" dot={dot ? { r: 3, fill: ENERGY, strokeWidth: 0 } : false} connectNulls />
+          <Line type="linear" dataKey="mood" stroke={MOOD} strokeWidth={3} dot={dot ? { r: 4.5, fill: MOOD, stroke: "#fff", strokeWidth: 1.5 } : false} connectNulls />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
 }
 
-export function MoodChart({ entries, days }: Props) {
-  const data = useMemo(() => {
-    const since = format(subDays(new Date(), days), "yyyy-MM-dd");
-    const filtered = entries
-      .filter((e) => e.date >= since && (e.mood || e.energy))
-      .sort((a, b) => a.date.localeCompare(b.date));
-
-    return filtered.map((e) => ({
-      date:   format(parseISO(e.date), days <= 30 ? "MMM d" : "MMM d"),
-      mood:   e.mood   ?? null,
-      energy: e.energy ?? null,
-      rawDate: e.date,
-    }));
-  }, [entries, days]);
-
-  if (data.length === 0) {
-    return (
-      <div className="flex items-center justify-center h-[160px] text-white/20 text-sm">
-        No mood data yet
-      </div>
-    );
-  }
-
+export function MoodKey() {
   return (
-    <ResponsiveContainer width="100%" height={180}>
-      <LineChart data={data} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-        <XAxis
-          dataKey="date"
-          tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 9, fontFamily: "monospace" }}
-          axisLine={false}
-          tickLine={false}
-          interval={days <= 30 ? 3 : days <= 90 ? 9 : 30}
-        />
-        <YAxis
-          domain={[0, 6]}
-          ticks={[1, 2, 3, 4, 5]}
-          tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 9 }}
-          axisLine={false}
-          tickLine={false}
-        />
-        <Tooltip
-          contentStyle={{ background: "#111", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 0 }}
-          labelStyle={{ color: "rgba(255,255,255,0.5)", fontSize: 10, fontFamily: "monospace" }}
-          itemStyle={{ color: "rgba(255,255,255,0.7)", fontSize: 11 }}
-        />
-        <Line
-          type="monotone"
-          dataKey="mood"
-          stroke="#FFD600"
-          strokeWidth={1.5}
-          dot={(props) => {
-            const { cx, cy, value } = props;
-            if (!value) return <></>;
-            return (
-              <circle
-                cx={cx} cy={cy} r={4}
-                fill={MOOD_COLORS[value as number] ?? "#FFD600"}
-                stroke="none"
-              />
-            );
-          }}
-          connectNulls
-          name="Mood"
-        />
-        <Line
-          type="monotone"
-          dataKey="energy"
-          stroke="rgba(255,255,255,0.4)"
-          strokeWidth={1.5}
-          dot={false}
-          connectNulls
-          name="Energy"
-          strokeDasharray="4 2"
-        />
-      </LineChart>
-    </ResponsiveContainer>
+    <div className="in-key">
+      <span><svg aria-hidden><line x1="0" x2="30" y1="4" y2="4" stroke={MOOD} strokeWidth="4" /></svg>Mood</span>
+      <span><svg aria-hidden><line x1="0" x2="30" y1="4" y2="4" stroke={ENERGY} strokeWidth="3" strokeDasharray="6 4" /></svg>Energy</span>
+    </div>
   );
 }

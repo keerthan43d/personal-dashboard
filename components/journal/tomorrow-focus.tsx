@@ -1,37 +1,17 @@
 "use client";
-import { useState } from "react";
-import { cn } from "@/lib/utils";
+import { HUES } from "@/components/kinetic/hues";
+import { Tile, TileHead } from "@/components/kinetic/parts";
 
-interface Props {
-  value: string;
-  onChange: (v: string) => void;
-}
+interface Props { value: string; onChange: (v: string) => void }
 
 export function TomorrowFocus({ value, onChange }: Props) {
-  const [focused, setFocused] = useState(false);
-
   return (
-    <div
-      className={cn(
-        "border transition-all duration-200",
-        focused
-          ? "border-[#FFD600]/40 bg-[#FFD600]/[0.015]"
-          : "border-white/10 bg-white/[0.02]"
-      )}
-    >
-      <textarea
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        placeholder="What's the one thing you want to focus on tomorrow?"
-        className={cn(
-          "w-full min-h-[80px] resize-none bg-transparent px-4 py-3",
-          "text-sm text-white/90 placeholder:text-white/45",
-          "outline-none border-none focus:outline-none",
-          "leading-relaxed"
-        )}
-      />
-    </div>
+    <Tile hue={HUES.pink} level={value.trim() ? 1.08 : 0} label="Tomorrow's focus">
+      <TileHead title="Tomorrow's focus" />
+      <label className="vb-field jn-page">
+        <span className="sr-only">Tomorrow&apos;s focus</span>
+        <textarea value={value} onChange={(e) => onChange(e.target.value)} placeholder="The one thing for tomorrow" />
+      </label>
+    </Tile>
   );
 }

@@ -1,117 +1,44 @@
 "use client";
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input }  from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+import { api, messageOf } from "@/components/kinetic/actions";
+import { HUES } from "@/components/kinetic/hues";
+import { Dots } from "@/components/kinetic/layout";
+import { Tile, TileHead } from "@/components/kinetic/parts";
+import { TextField } from "@/components/kinetic/sheet";
 import type { JournalEntry, ProblemLog } from "@/lib/db/schemas";
 
-interface Props {
-  entries:  JournalEntry[];
-  problems: ProblemLog[];
-}
+type Mode = "digest" | "reflect" | "ask";
 
-type Mode = "digest" | "reflect" | "ask" | null;
+export function AiSection({ entries, problems }: { entries: JournalEntry[]; problems: ProblemLog[] }) {
+  const [busy, setBusy] = useState<Mode | null>(null);
+  const [answer, setAnswer] = useState<{ title: string; text: string } | null>(null);
+  const [question, setQuestion] = useState("");
 
-export function AiSection({ entries, problems }: Props) {
-  const [mode,    setMode]    = useState<Mode>(null);
-  const [loading, setLoading] = useState(false);
-  const [result,  setResult]  = useState<string | null>(null);
-  const [question,setQuestion]= useState("");
-
-  async function run(m: Mode) {
-    if (!m) return;
-    setMode(m);
-    setResult(null);
-    setLoading(true);
-
+  async function run(mode: Mode) {
+    const asked = question.trim();
+    setBusy(mode);
     try {
-      const body =
-        m === "ask"
-          ? { entries, problems, question }
-          : { entries, problems };
-
-      const res  = await fetch(`/api/journal/${m === "digest" ? "digest" : m === "reflect" ? "reflect" : "ask"}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-
-      if (!res.ok) {
-        const err = await res.text();
-        setResult(`Error: ${err}`);
-        return;
-      }
-
-      const data = await res.json();
-      setResult(data.result ?? data.digest ?? data.answer ?? "No response.");
+      const d = await api<{ result?: string }>(`/api/journal/${mode}`, mode === "ask" ? { entries, problems, question: asked } : { entries, problems });
+      setAnswer({ title: mode === "digest" ? "This week" : mode === "reflect" ? "This month" : asked, text: d.result || "No answer came back. Try again." });
     } catch (e) {
-      setResult("Failed to connect. Check OPENAI_API_KEY.");
+      toast.error(messageOf(e));
     } finally {
-      setLoading(false);
+      setBusy(null);
     }
   }
-
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => run("digest")}
-          disabled={loading}
-          className={cn(
-            "text-[10px] font-black tracking-[0.08em] uppercase border-white/15 text-white/50 hover:text-white hover:border-white/30",
-            mode === "digest" && result && "border-[#FFD600]/40 text-[#FFD600]/80"
-          )}
-        >
-          Weekly Digest
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => run("reflect")}
-          disabled={loading}
-          className={cn(
-            "text-[10px] font-black tracking-[0.08em] uppercase border-white/15 text-white/50 hover:text-white hover:border-white/30",
-            mode === "reflect" && result && "border-[#FFD600]/40 text-[#FFD600]/80"
-          )}
-        >
-          Monthly Reflection
-        </Button>
+    <Tile wide hue={HUES.violet} level={busy ? 0.95 : answer ? 0.6 : 0.15} label="Ask your journal">
+      <TileHead title="Ask your journal" />
+      <form className="in-ask" onSubmit={(e) => { e.preventDefault(); if (question.trim() && !busy) void run("ask"); }}>
+        <TextField label="Your question" value={question} onChange={setQuestion} placeholder="When do I do my best work?" />
+        <button type="submit" className="vb-btn" disabled={!!busy || !question.trim()}>{busy === "ask" ? <>Thinking <Dots /></> : "Ask"}</button>
+      </form>
+      <div className="kx-go" style={{ marginTop: 14 }}>
+        <button type="button" className="vb-btn vb-btn-quiet" disabled={!!busy} onClick={() => run("digest")}>{busy === "digest" ? <>Reading your week <Dots /></> : "Sum up my week"}</button>
+        <button type="button" className="vb-btn vb-btn-quiet" disabled={!!busy} onClick={() => run("reflect")}>{busy === "reflect" ? <>Reading your month <Dots /></> : "Reflect on my month"}</button>
       </div>
-
-      {/* Ask my journal */}
-      <div className="flex gap-2">
-        <Input
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && question.trim() && run("ask")}
-          placeholder="Ask your journal anything…"
-          className="bg-transparent border-white/15 text-sm text-white/80 placeholder:text-white/20 focus-visible:ring-[#FFD600]/30"
-        />
-        <Button
-          size="sm"
-          onClick={() => run("ask")}
-          disabled={loading || !question.trim()}
-          className="bg-[#FFD600] text-black hover:bg-[#FFD600]/90 font-black text-[10px] tracking-[0.08em] uppercase flex-shrink-0"
-        >
-          Ask
-        </Button>
-      </div>
-
-      {loading && (
-        <div className="flex items-center gap-2 text-white/40">
-          <Loader2 className="w-4 h-4 animate-spin" />
-          <span className="text-xs">Thinking…</span>
-        </div>
-      )}
-
-      {result && !loading && (
-        <pre className="text-sm text-white/70 leading-relaxed whitespace-pre-wrap border border-white/8 bg-white/[0.02] p-4">
-          {result}
-        </pre>
-      )}
-    </div>
+      {answer && <div className="in-answer" key={answer.title} aria-live="polite"><h3 style={{ fontSize: 21, marginBottom: 8 }}>{answer.title}</h3>{answer.text}</div>}
+    </Tile>
   );
 }

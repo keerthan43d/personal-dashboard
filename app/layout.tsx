@@ -3,7 +3,9 @@ import { Inter, JetBrains_Mono, Cinzel } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { LoadingScreen } from "@/components/ui/loading-screen";
+import { anek } from "@/components/kinetic/font";
 import "./globals.css";
+import "@/components/layout/shell.css";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -53,14 +55,8 @@ export default function RootLayout({
           <Toaster
             position="top-right"
             theme="dark"
-            toastOptions={{
-              classNames: {
-                toast: "bg-[#1a1a1a] border border-white/10 text-foreground",
-                title: "text-foreground font-medium",
-                description: "text-muted-foreground text-sm",
-                actionButton: "bg-primary text-primary-foreground",
-              },
-            }}
+            className={anek.className}
+            toastOptions={{ classNames: { toast: "sh-toast" } }}
           />
         </TooltipProvider>
       </body>

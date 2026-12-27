@@ -1,0 +1,118 @@
+/* Clients only. The shared look lives in components/kinetic/kinetic.css. */
+.cl-hero { padding: 40px 0 26px; }
+.cl-hero h1 { font-family: inherit !important; letter-spacing: -.03em !important; font-size: clamp(54px, 12.5cqw, 154px); font-weight: 800 !important; line-height: 1; display: flex; flex-wrap: wrap; gap: 0 .22em; }
+.cl-hero h1 > span:last-child { font-stretch: 84%; transition: font-stretch .6s var(--spring); }
+.cl-hero h1:hover > span:last-child { font-stretch: 108%; }
+.cl-hero p { font-size: 20px; margin-top: 10px; }
+
+/* One line to add a client */
+.cl-quick { display: grid; grid-template-columns: 1fr 1.5fr auto; gap: 8px 12px; align-items: end; background: #E9E6F0; color: var(--ink); padding: 20px 22px; border-radius: 28px !important; }
+.cl-quick p { grid-column: 1 / -1; font-size: 14px; font-weight: 600; }
+.cl-quick p:empty { display: none; }
+
+.cl-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin: 38px 0 18px; }
+
+/* Clients as badges on a rail */
+.bd-rail { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(184px, 1fr)); gap: 0; padding: 6px 0 8px; }
+/* Each place carries its piece of rail, so a second row hangs from a rail too. */
+.bd-rail::before, .bd-hang::before { content: ""; position: absolute; z-index: 1; top: 6px; left: 0; right: 0; height: 12px; background: #4A4658; border-radius: 6px !important; }
+.bd-hang { position: relative; display: grid; justify-items: center; min-width: 0; padding-top: 6px; }
+.bd-hang::before { top: 0; border-radius: 0 !important; }
+.bd-sway { transform-origin: 50% 0; animation: bd-sway 4s ease-in-out infinite alternate; }
+@keyframes bd-sway { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
+.bd { display: grid; justify-items: center; transform-origin: 50% 0; will-change: transform; }
+.bd-strap { width: 22px; height: 74px; margin-top: 2px; background: linear-gradient(90deg, rgba(22, 18, 31, .28), transparent 30% 70%, rgba(22, 18, 31, .28)), var(--hue); transition: height .6s var(--spring); }
+.bd[data-picked="true"] .bd-strap { height: 104px; }
+.bd-clip { position: relative; z-index: 2; width: 30px; height: 26px; margin: -3px 0 -13px; background: #D9D5E3; border: 3px solid #8B8699; border-radius: 9px 9px 14px 14px !important; }
+.bd-card { position: relative; isolation: isolate; overflow: clip; width: 164px; min-height: 206px; padding: 34px 12px 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--ink) !important; text-align: center; border-radius: 26px !important; transition: box-shadow .2s; }
+.bd[data-picked="true"] .bd-card { box-shadow: 0 0 0 5px #fff; }
+.bd-slot { position: absolute; top: 12px; width: 44px; height: 9px; background: rgba(22, 18, 31, .8); border-radius: 5px !important; }
+.bd-face { position: relative; width: 66px; height: 66px; display: grid; place-items: center; background: #fff; font-size: 38px; line-height: 1; font-weight: 800; font-stretch: 112%; border-radius: 50% !important; transition: transform .4s var(--spring); }
+.bd-card:hover .bd-face { transform: scale(1.12) rotate(-8deg); }
+.bd-card b { position: relative; width: 100%; font-size: 18px; line-height: 1.12; font-weight: 800; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.bd-count { position: relative; margin-top: auto; padding: 3px 12px; background: rgba(255, 255, 255, .72); font-size: 14px; font-weight: 700; border-radius: 13px !important; }
+.bd-count[data-late="true"] { background: var(--ink); color: #fff; }
+
+/* The picked client */
+.cl-panel { margin-top: 20px; }
+.cl-panel .cl-jobs { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: start; }
+.cl-new { display: flex; gap: 8px; margin-bottom: 16px; padding: 7px; background: #fff; border-radius: 32px !important; }
+.cl-new input { flex: 1; min-width: 0; height: 48px; padding: 0 18px; background: none; font-size: 18px; font-weight: 600; }
+.cl-new .vb-btn { flex: none; }
+.cl-none { font-weight: 600; }
+.cl-head { display: flex; align-items: start; gap: 2px; margin-bottom: 16px; }
+.cl-head h2 { flex: 1; min-width: 0; font-size: 30px; line-height: 1.05; overflow-wrap: anywhere; font-stretch: 100%; transition: font-stretch .45s var(--spring); }
+.vb-tile:hover .cl-head h2 { font-stretch: 112%; }
+.cl-head h2 svg { display: inline; vertical-align: -2px; margin-left: 4px; transition: transform .3s var(--spring); }
+.cl-head a:hover svg { transform: translate(4px, -4px); }
+.cl-head small { display: block; font-size: 15px; font-weight: 500; letter-spacing: 0; font-stretch: 100%; margin-top: 4px; }
+.cl-jobs { display: grid; gap: 12px; }
+.cl-job { position: relative; min-width: 0; background: rgba(255, 255, 255, .74); padding: 18px; border-radius: 24px !important; display: flex; flex-direction: column; }
+.cl-job > header { display: flex; align-items: start; gap: 4px; }
+.cl-job > header > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cl-job h3 { font-size: 21px; line-height: 1.15; }
+.cl-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-weight: 600; margin-top: 5px; }
+.cl-meta b { background: var(--ink); color: #fff; padding: 0 10px; border-radius: 12px !important; }
+.cl-meta [data-late="true"] { background: #FF6B4F; padding: 0 10px; border-radius: 12px !important; font-weight: 800; }
+.cl-tasks { display: grid; gap: 4px; margin-top: 12px; }
+.cl-tasks li { display: flex; align-items: center; gap: 12px; font-weight: 600; }
+.cl-tasks li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; text-decoration: line-through 2px transparent; transition: text-decoration-color .3s; }
+.cl-tasks [data-done="true"] > span { text-decoration-color: currentColor; }
+.cl-add { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px; margin: 6px 0 14px; }
+.cl-add input { min-width: 0; height: 42px; padding: 0 14px; background: rgba(255, 255, 255, .75); border-radius: 14px !important; font-weight: 500; }
+.cl-done { width: 100%; min-height: 56px; font-size: 18px; margin-top: auto; border-radius: 28px !important; }
+.cl-done:disabled { opacity: 1; }
+.cl-stamp { position: absolute; z-index: 2; inset: 0; margin: auto; width: fit-content; height: fit-content; padding: 4px 26px 8px; background: #fff; border: 7px solid var(--ink); font-size: 58px; line-height: 1.05; font-weight: 800; font-stretch: 125%; border-radius: 20px !important; }
+.cl-all { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 16px; font-weight: 700; }
+
+/* Finished, hours and deliveries */
+.cl-month { margin: 10px 0 30px; }
+.cl-month h2 { font-size: 24px; margin-bottom: 12px; }
+.cl-month ul { display: grid; gap: 7px; }
+.cl-month li { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 10px 14px 10px 13px; background: #1C1A26; border-radius: 34px !important; }
+.cl-badge { flex: none; width: 42px; height: 42px; display: grid; place-items: center; color: var(--ink); border-radius: 50% !important; }
+.cl-name { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.cl-name b { display: block; font-size: 17px; font-weight: 700; }
+.cl-name small, .cl-sum small { display: block; font-size: 14px; font-weight: 500; color: rgba(255, 255, 255, .75); }
+.cl-name a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .4); }
+.cl-name a:hover { text-decoration-color: currentColor; }
+.cl-sum { text-align: right; font-size: 18px; font-weight: 700; line-height: 1.2; }
+.cl-row-go { display: flex; gap: 8px; }
+.cl-row-go .vb-btn { min-height: 44px; padding: 0 16px; }
+.cl-hours { min-width: 74px; padding-left: 8px; font-size: 22px; font-weight: 800; }
+.cl-total { margin-top: 16px; font-size: 18px; }
+
+/* One client */
+.cl-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 16px 0 10px; font-weight: 600; }
+.cl-back svg { transition: transform .3s var(--spring); }
+.cl-back:hover svg { transform: translateX(-6px); }
+.cl-who { color: var(--ink); padding: 32px; border-radius: 36px !important; font-weight: 500; overflow-wrap: anywhere; }
+.cl-who h1 { font-family: inherit !important; letter-spacing: -.02em !important; font-size: clamp(40px, 8.4cqw, 104px); font-weight: 800 !important; line-height: .98; margin-bottom: 12px; animation: cl-stretch .8s var(--spring) both; }
+@keyframes cl-stretch { from { font-stretch: 75%; } to { font-stretch: 106%; } }
+.cl-who a { text-decoration: underline; text-underline-offset: 3px; }
+.cl-facts { display: flex; flex-wrap: wrap; gap: 14px 40px; margin: 24px 0; }
+.cl-facts :is(.vb-roll, b) { display: flex; font-size: 38px; font-weight: 800; line-height: 1.05; }
+.cl-go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.cl-solo { align-items: stretch; margin-bottom: 26px; }
+.cl-solo .cl-job { background: #E9E6F0; padding: 24px; border-radius: 32px !important; }
+
+@container (max-width: 980px) {
+  .cl-quick { grid-template-columns: 1fr 1fr; }
+  .cl-quick > .vb-btn { grid-column: 1 / -1; }
+}
+@container (max-width: 640px) {
+  .cl-quick { grid-template-columns: minmax(0, 1fr); padding: 16px 14px; }
+  /* One row to swipe along, so the open client stays close below. */
+  .bd-rail { display: flex; margin-inline: -14px; padding-inline: 14px; overflow: auto hidden; scrollbar-width: none; padding-bottom: 26px; }
+  .bd-rail::before { display: none; }
+  .bd-hang { flex: none; width: 172px; }
+  .bd-card { width: 146px; }
+  .cl-new .vb-btn { padding: 0 16px; }
+  .cl-month li { flex-wrap: wrap; border-radius: 28px !important; }
+  .cl-row-go { flex-basis: 100%; }
+  .cl-row-go .vb-btn { flex: 1; padding: 0 8px; }
+  .cl-who { padding: 24px 18px; }
+  .cl-job, .cl-solo .cl-job { padding: 16px 14px; }
+  .cl-bar .vb-search { width: 100%; }
+}
+@layer base { .cl-new input:focus-visible { outline: none !important; } }

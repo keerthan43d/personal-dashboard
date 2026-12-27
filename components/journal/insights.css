@@ -1,0 +1,22 @@
+/* Insights only. */
+.in-plot { margin-top: 18px; padding: 16px 12px 8px; background: #fff; border-radius: 22px !important; }
+.in-key { display: flex; flex-wrap: wrap; gap: 6px 22px; font-weight: 600; }
+.in-key span { display: inline-flex; align-items: center; gap: 8px; }
+.in-key svg { width: 30px; height: 8px; }
+.in-tip { padding: 10px 14px; background: #16121f; color: #fff; font-size: 14px; font-weight: 600; border-radius: 14px !important; }
+.in-habits { display: grid; gap: 14px; margin-top: 18px; }
+.in-habits > li { display: grid; grid-template-columns: 170px 1fr 88px; align-items: center; gap: 14px; font-weight: 700; }
+.in-habits > li > b { overflow-wrap: anywhere; line-height: 1.2; }
+.in-habits > li > span { text-align: right; }
+.in-days { display: grid; grid-template-columns: repeat(30, 1fr); gap: 3px; }
+.in-days i { height: 30px; background: rgba(255, 255, 255, .65); border-radius: 6px !important; animation: kx-in .45s cubic-bezier(.34, 1.4, .64, 1) backwards; }
+.in-days i[data-done="true"] { background: #16121f; }
+.in-ask { display: flex; gap: 10px; align-items: end; margin-top: 16px; }
+.in-ask .vb-field { flex: 1; }
+.in-answer { margin-top: 18px; padding: 22px; background: #fff; border-radius: 22px !important; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 17px; line-height: 1.55; animation: kx-in .5s cubic-bezier(.34, 1.4, .64, 1) backwards; }
+@container (max-width: 760px) {
+  .in-habits > li { grid-template-columns: 1fr auto; gap: 6px 12px; }
+  .in-days { grid-column: 1 / -1; grid-row: 2; gap: 2px; }
+  .in-days i { border-radius: 4px !important; }
+  .in-ask { flex-direction: column; align-items: stretch; }
+}

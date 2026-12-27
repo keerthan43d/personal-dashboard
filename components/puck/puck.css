@@ -1,0 +1,32 @@
+/* Puck's button sits in the bottom right corner; the chat pages leave that space free. */
+.pk { --ink: #16121f; --spring: cubic-bezier(.34, 1.56, .64, 1); font-size: 16px; line-height: 1.45; }
+.pk-face { flex: none; display: grid; place-items: center; overflow: hidden; background: #FFB21A; color: var(--ink); font-weight: 800; border-radius: 50% !important; }
+.pk-face img { width: 100%; height: 100%; object-fit: cover; }
+.pk-open { position: fixed; right: 24px; bottom: 24px; z-index: 45; padding: 4px; background: #FFB21A; cursor: pointer; border-radius: 50% !important; box-shadow: 0 6px 24px rgba(0, 0, 0, .55); animation: pk-nod 7s ease-in-out infinite; transition: scale .3s var(--spring); }
+.pk-open:hover { scale: 1.12; }
+.pk-open:active { scale: .9; }
+.pk-open[aria-expanded="true"] { animation: none; }
+.pk-open .pk-face { width: 48px; height: 48px; }
+@keyframes pk-nod { 0%, 88%, 100% { transform: none; } 91% { transform: rotate(-14deg) translateY(-6px); } 94% { transform: rotate(11deg); } 97% { transform: rotate(-5deg); } }
+.pk-panel { position: fixed; right: 24px; bottom: 96px; z-index: 45; width: min(390px, calc(100vw - 24px)); height: min(560px, calc(100dvh - 176px)); display: flex; flex-direction: column; overflow: clip; background: #1C1A26; color: #fff; transform-origin: bottom right; border-radius: 32px !important; box-shadow: 0 18px 60px rgba(0, 0, 0, .7); }
+.pk-head { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 12px 14px 16px; background: #FFB21A; color: var(--ink); }
+.pk-head .pk-face { width: 44px; height: 44px; }
+.pk-head div { flex: 1; min-width: 0; }
+.pk-head h2 { font-family: inherit; font-size: 22px; line-height: 1.1; font-weight: 800; letter-spacing: -.01em; font-stretch: 112%; }
+.pk-head p { font-size: 14px; font-weight: 600; }
+.pk-x { flex: none; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; border-radius: 50% !important; transition: background .15s, transform .25s var(--spring); }
+.pk-x:hover { background: rgba(22, 18, 31, .14); transform: scale(1.1); }
+.pk-log { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: grid; gap: 10px; align-content: start; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .25) transparent; }
+.pk-msg { max-width: 86%; padding: 12px 16px; background: #FFE9BD; color: var(--ink); font-weight: 500; overflow-wrap: anywhere; white-space: pre-wrap; justify-self: start; transform-origin: left bottom; border-radius: 22px 22px 22px 6px !important; }
+.pk-msg[data-mine="true"] { background: #fff; justify-self: end; transform-origin: right bottom; border-radius: 22px 22px 6px 22px !important; }
+.pk-form { flex: none; display: flex; gap: 8px; margin: 0 12px 12px; padding: 6px; background: #2C2938; border-radius: 28px !important; }
+.pk-form input { flex: 1; min-width: 0; height: 44px; padding: 0 14px; background: none; color: #fff; font-size: 16px; }
+.pk-form input::placeholder { color: rgba(255, 255, 255, .72); }
+.pk-form button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; background: #FFB21A; color: var(--ink); cursor: pointer; border-radius: 50% !important; transition: transform .25s var(--spring), opacity .2s; }
+.pk-form button:not(:disabled):hover { transform: translateY(-3px) scale(1.06); }
+.pk-form button:disabled { opacity: .4; cursor: not-allowed; }
+@media (max-width: 640px) { .pk-open { right: 14px; bottom: 14px; } .pk-panel { right: 12px; bottom: 84px; height: min(560px, calc(100dvh - 160px)); } }
+@layer base {
+  .pk-form input:focus-visible { outline: none !important; }
+  .pk-head *:focus-visible { outline-color: #16121f !important; }
+}

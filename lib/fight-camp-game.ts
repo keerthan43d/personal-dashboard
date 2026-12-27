@@ -153,7 +153,7 @@ function questsForDay(date: string, logs: Map<string, DayLog>, allDates: string[
   const nutrition: Quest = { label: `Hit ${Math.round(pGoal)} g protein`, done: pGoal > 0 && l.protein >= PROTEIN_HIT * pGoal, xp: XP.quest };
 
   // Stretch (harder) — a two-a-day.
-  const stretch: Quest = { label: "Two-a-day · MMA + gym", done: mmaOk(l.mma) && gymOk(l.gym), xp: XP.quest };
+  const stretch: Quest = { label: "Do both MMA and gym", done: mmaOk(l.mma) && gymOk(l.gym), xp: XP.quest };
 
   return [training, nutrition, stretch];
 }
@@ -405,11 +405,11 @@ export function computeGame(input: GameInput): Game {
   const weakest = (Object.entries(attrs) as [keyof Attributes, number][]).sort((a, b) => a[1] - b[1])[0][0];
   if (weakest === "grappling") {
     const last = lastFocusDate(logs, isGrapple, today);
-    if (!last) note = "Grappling untouched · no wrestling/BJJ logged yet";
-    else { const days = differenceInCalendarDays(parseISO(today), parseISO(last)); if (days >= 7) note = `Grappling dropping · ${days} days without wrestling/BJJ`; }
+    if (!last) note = "No wrestling or BJJ logged yet.";
+    else { const days = differenceInCalendarDays(parseISO(today), parseISO(last)); if (days >= 7) note = `Grappling is slipping: ${days} days without wrestling or BJJ.`; }
   } else if (weakest === "striking") {
     const last = lastFocusDate(logs, isStrike, today);
-    if (last) { const days = differenceInCalendarDays(parseISO(today), parseISO(last)); if (days >= 7) note = `Striking dropping · ${days} days without striking/sparring`; }
+    if (last) { const days = differenceInCalendarDays(parseISO(today), parseISO(last)); if (days >= 7) note = `Striking is slipping: ${days} days without striking or sparring.`; }
   }
 
   // Current boss (the week containing today).

@@ -13,6 +13,8 @@ interface ClientStore {
 
   // Load
   loadClients():      Promise<void>;
+  /** Every client with all their projects and tasks, for the overview. */
+  loadAll():          Promise<void>;
   loadClient(id: string): Promise<void>;
 
   // Client CRUD
@@ -24,6 +26,14 @@ interface ClientStore {
   addProject(data: ProjectInput):                Promise<Project>;
   editProject(id: string, data: Partial<ProjectInput>): Promise<void>;
   removeProject(id: string):                     Promise<void>;
+
+  // Closing work never touches the client. Each returns a function that opens it again.
+  /** Close one project. `last` says it was the client's only open one. */
+  finishProject(id: string): Promise<{ last: boolean; undo: () => Promise<void> }>;
+  /** Close everything still open for a client. */
+  finishAll(clientId: string): Promise<{ undo: () => Promise<void> }>;
+  /** Open a closed project again. Brings an archived client back too. */
+  reopenProject(id: string): Promise<void>;
 
   // Task CRUD
   addTask(data: TaskInput):             Promise<Task>;
@@ -40,6 +50,20 @@ interface ClientStore {
   removeDeliverable(id: string):                             Promise<void>;
 }
 
+type Set = (fn: (s: ClientStore) => Partial<ClientStore>) => void;
+const swap = <T extends { id: string }>(list: T[], fresh: T[]) => list.map((x) => fresh.find((f) => f.id === x.id) ?? x);
+
+/** Mark projects done, show it in one go, and hand back the undo. */
+async function finish(set: Set, projects: Project[]) {
+  const save = async (data: (p: Project) => Partial<ProjectInput>) => {
+    const fresh = await Promise.all(projects.map((p) => repo.updateProject(p.id, data(p))));
+    set((s) => ({ projects: swap(s.projects, fresh) }));
+  };
+  const completedAt = new Date().toISOString();
+  await save(() => ({ status: "done", completedAt }));
+  return () => save((p) => ({ status: p.status, completedAt: p.completedAt }));
+}
+
 export const useClients = create<ClientStore>((set, get) => ({
   clients:      [],
   projects:     [],
@@ -54,15 +78,24 @@ export const useClients = create<ClientStore>((set, get) => ({
     set({ clients, loading: false });
   },
 
+  async loadAll() {
+    const [clients, projects, tasks] = await Promise.all([repo.listClients(), repo.listProjects(), repo.listTasks()]);
+    set({ clients, projects, tasks });
+  },
+
   async loadClient(id) {
     set({ loading: true });
-    const [projects, tasks, timeLogs, deliverables] = await Promise.all([
+    const [client, projects, tasks, timeLogs, deliverables] = await Promise.all([
+      repo.getClient(id),
       repo.listProjects({ clientId: id }),
       repo.listTasks({ clientId: id }),
       repo.listTimeLogs({ clientId: id }),
       repo.listDeliverables({ clientId: id }),
     ]);
-    set({ projects, tasks, timeLogs, deliverables, loading: false });
+    set((s) => ({
+      clients: client ? [client, ...s.clients.filter((c) => c.id !== id)] : s.clients.filter((c) => c.id !== id),
+      projects, tasks, timeLogs, deliverables, loading: false,
+    }));
   },
 
   async addClient(data) {
@@ -78,12 +111,22 @@ export const useClients = create<ClientStore>((set, get) => ({
 
   async removeClient(id) {
     await repo.deleteClient(id);
-    set((s) => ({ clients: s.clients.filter((c) => c.id !== id) }));
+    // The database deletes everything that belongs to them, so drop it here too.
+    set((s) => ({
+      clients: s.clients.filter((c) => c.id !== id),
+      projects: s.projects.filter((p) => p.clientId !== id),
+      tasks: s.tasks.filter((t) => t.clientId !== id),
+    }));
   },
 
   async addProject(data) {
     const project = await repo.createProject(data);
     set((s) => ({ projects: [project, ...s.projects] }));
+    // New open work brings an archived client back.
+    const client = get().clients.find((c) => c.id === project.clientId);
+    if (client && project.status !== "done" && client.status === "archived") {
+      await get().editClient(client.id, { status: "active" });
+    }
     return project;
   },
 
@@ -100,6 +143,24 @@ export const useClients = create<ClientStore>((set, get) => ({
       timeLogs:     s.timeLogs.filter((l) => l.projectId !== id),
       deliverables: s.deliverables.filter((d) => d.projectId !== id),
     }));
+  },
+
+  async finishProject(id) {
+    const project = get().projects.find((p) => p.id === id);
+    if (!project) throw new Error("Project not loaded");
+    const undo = await finish(set, [project]);
+    return { last: !get().projects.some((p) => p.clientId === project.clientId && p.status !== "done"), undo };
+  },
+
+  async finishAll(clientId) {
+    return { undo: await finish(set, get().projects.filter((p) => p.clientId === clientId && p.status !== "done")) };
+  },
+
+  async reopenProject(id) {
+    const project = get().projects.find((p) => p.id === id);
+    const client = get().clients.find((c) => c.id === project?.clientId);
+    if (client?.status === "archived") await get().editClient(client.id, { status: "active" });
+    await get().editProject(id, { status: "active", completedAt: undefined });
   },
 
   async addTask(data) {

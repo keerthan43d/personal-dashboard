@@ -1,137 +1,50 @@
 "use client";
 import { useState } from "react";
 import { format } from "date-fns";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
-import { Field, Select, DialogActions } from "./form-kit";
-import { CLIENT_STATUS } from "./marketing-helpers";
-import type { MktClient, MktClientInput, ClientStatus } from "@/lib/db/marketing-repository";
+import { attempt } from "@/components/kinetic/actions";
+import { AreaField, FieldGroup, SelectField, Sheet, SheetForm, TextField } from "@/components/kinetic/sheet";
+import { CLIENT_STATUS, hueOfClient, optionsOf } from "./marketing-helpers";
+import { useMarketing } from "./marketing-store";
+import type { ClientStatus, MktClient } from "@/lib/db/marketing-repository";
 
-const SWATCHES = ["#FFD600", "#6BD98A", "#4F9DFF", "#E60012", "#9B59B6", "#FF8A3D", "#E8E8E8"];
+const SWATCHES = [["#FFD600", "Yellow"], ["#6BD98A", "Green"], ["#4F9DFF", "Blue"], ["#E60012", "Red"], ["#9B59B6", "Purple"], ["#FF8A3D", "Orange"], ["#E8E8E8", "Grey"]] as const;
 
-interface Props {
-  open: boolean;
-  onClose: () => void;
-  existing?: MktClient;
-  onSave: (data: MktClientInput) => Promise<void>;
-  onDelete?: () => void;
-}
-
-export function ClientDialog({ open, onClose, existing, onSave, onDelete }: Props) {
+/** Mount only while open. */
+export function ClientDialog({ existing, onClose }: { existing?: MktClient; onClose: () => void }) {
+  const { addClient, editClient } = useMarketing();
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState<MktClientInput>({
-    name: existing?.name ?? "",
-    industry: existing?.industry ?? "",
-    city: existing?.city ?? "",
-    color: existing?.color ?? "#FFD600",
-    logoUrl: existing?.logoUrl ?? "",
-    status: existing?.status ?? "active",
-    contact: existing?.contact ?? "",
-    website: existing?.website ?? "",
-    startedAt: existing?.startedAt ?? format(new Date(), "yyyy-MM-dd"),
-    notes: existing?.notes ?? "",
+  const [form, setForm] = useState({
+    name: existing?.name ?? "", industry: existing?.industry ?? "", city: existing?.city ?? "", color: existing?.color ?? "#FFD600",
+    status: existing?.status ?? "active", contact: existing?.contact ?? "", website: existing?.website ?? "",
+    startedAt: existing ? existing.startedAt ?? "" : format(new Date(), "yyyy-MM-dd"), notes: existing?.notes ?? "",
   });
+  const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
 
-  function set<K extends keyof MktClientInput>(k: K, v: MktClientInput[K]) {
-    setForm((f) => ({ ...f, [k]: v }));
-  }
-
-  async function handleSave() {
-    if (!form.name.trim()) return;
+  async function save() {
     setSaving(true);
-    try {
-      await onSave({
-        ...form,
-        name: form.name.trim(),
-        industry: form.industry?.trim() || null,
-        city: form.city?.trim() || null,
-        contact: form.contact?.trim() || null,
-        website: form.website?.trim() || null,
-        notes: form.notes?.trim() || null,
-        logoUrl: form.logoUrl?.trim() || null,
-      });
-      onClose();
-    } finally {
-      setSaving(false);
-    }
+    const text = (v: string) => v.trim() || null;
+    const data = {
+      name: form.name.trim(), industry: text(form.industry), city: text(form.city), color: form.color, logoUrl: existing?.logoUrl ?? null,
+      status: form.status as ClientStatus, contact: text(form.contact), website: text(form.website), startedAt: form.startedAt || null, notes: text(form.notes),
+    };
+    if (await attempt(() => (existing ? editClient(existing.id, data) : addClient(data)))) onClose();
+    else setSaving(false);
   }
-
-  const input = "bg-transparent border-white/15 text-sm text-white/90 placeholder:text-white/20";
-
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-lg bg-[#0a0a0a] border border-white/10 max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="text-[12px] font-black tracking-[0.12em] uppercase text-white">
-            {existing ? "Edit Client" : "Add Client"}
-          </DialogTitle>
-        </DialogHeader>
-
-        <div className="space-y-4 mt-2">
-          <Field label="Client Name" required>
-            <Input value={form.name} onChange={(e) => set("name", e.target.value)}
-              placeholder="e.g. Dr. Solanki Eye Hospital" className={cn(input, "text-white")} />
-          </Field>
-
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Industry">
-              <Input value={form.industry ?? ""} onChange={(e) => set("industry", e.target.value)}
-                placeholder="Healthcare" className={input} />
-            </Field>
-            <Field label="City">
-              <Input value={form.city ?? ""} onChange={(e) => set("city", e.target.value)}
-                placeholder="Mysore" className={input} />
-            </Field>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Status">
-              <Select value={form.status} onChange={(v) => set("status", v as ClientStatus)}>
-                {(Object.keys(CLIENT_STATUS) as ClientStatus[]).map((s) => (
-                  <option key={s} value={s}>{CLIENT_STATUS[s].label}</option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Working Since">
-              <Input type="date" value={form.startedAt ?? ""} onChange={(e) => set("startedAt", e.target.value)}
-                className={cn(input, "[color-scheme:dark]")} />
-            </Field>
-          </div>
-
-          <Field label="Accent Colour">
-            <div className="flex items-center gap-2">
-              {SWATCHES.map((c) => (
-                <button key={c} type="button" onClick={() => set("color", c)}
-                  className={cn("w-6 h-6 rounded-full border-2 transition-transform cursor-pointer",
-                    form.color === c ? "scale-110" : "border-transparent hover:scale-105")}
-                  style={{ background: c, borderColor: form.color === c ? "#fff" : "transparent" }} />
-              ))}
-            </div>
-          </Field>
-
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Main Contact">
-              <Input value={form.contact ?? ""} onChange={(e) => set("contact", e.target.value)}
-                placeholder="Person you deal with" className={input} />
-            </Field>
-            <Field label="Website">
-              <Input value={form.website ?? ""} onChange={(e) => set("website", e.target.value)}
-                placeholder="https://…" className={input} />
-            </Field>
-          </div>
-
-          <Field label="Notes">
-            <Textarea value={form.notes ?? ""} onChange={(e) => set("notes", e.target.value)}
-              placeholder="What they want, quirks, context to remember…" rows={2}
-              className={cn(input, "resize-none")} />
-          </Field>
-        </div>
-
-        <DialogActions onDelete={onDelete} onClose={onClose} onSave={handleSave}
-          disabled={!form.name.trim()} saving={saving} />
-      </DialogContent>
-    </Dialog>
+    <Sheet open onClose={onClose} title={existing ? "Edit client" : "Add a client"} hue={hueOfClient(form.color)}>
+      <SheetForm onSubmit={save} onCancel={onClose} submit="Save client" saving={saving} disabled={!form.name.trim()}>
+        <TextField full label="Name" value={form.name} onChange={set("name")} />
+        <TextField label="Industry" value={form.industry} onChange={set("industry")} />
+        <TextField label="City" value={form.city} onChange={set("city")} />
+        <SelectField label="Status" value={form.status} onChange={set("status")} options={optionsOf(CLIENT_STATUS)} />
+        <TextField label="Working since" type="date" value={form.startedAt} onChange={set("startedAt")} />
+        <FieldGroup full label="Colour">
+          <div className="mk-swatches">{SWATCHES.map(([c, name]) => <button key={c} type="button" aria-label={name} title={name} aria-pressed={form.color === c} style={{ background: c }} onClick={() => set("color")(c)} />)}</div>
+        </FieldGroup>
+        <TextField label="Main contact" value={form.contact} onChange={set("contact")} />
+        <TextField label="Website" value={form.website} onChange={set("website")} placeholder="https://" />
+        <AreaField label="Notes" value={form.notes} onChange={set("notes")} />
+      </SheetForm>
+    </Sheet>
   );
 }

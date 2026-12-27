@@ -1,166 +1,93 @@
 "use client";
-import { useEffect, useCallback, useRef, useMemo } from "react";
-import { startOfWeek, format, parseISO } from "date-fns";
-import { cn } from "@/lib/utils";
+import { useEffect, useRef, useState } from "react";
+import { format, parseISO } from "date-fns";
 import { useProductivity } from "@/lib/hooks/use-productivity";
-import type { WeeklyScorecardInput } from "@/lib/db/schemas";
+import { burstFrom } from "@/components/kinetic/fx";
+import { HUES, INK } from "@/components/kinetic/hues";
+import { Rolling, Tile, TileHead } from "@/components/kinetic/parts";
+import type { WeeklyScorecard as Card, WeeklyScorecardInput } from "@/lib/db/schemas";
 
 const DIMENSIONS = [
-  { key: "deepWorkScore",   label: "DEEP WORK",  sub: "did I protect blocks?" },
-  { key: "shippedScore",    label: "SHIPPED",     sub: "did I ship something?" },
-  { key: "oneProjectScore", label: "ONE FOCUS",   sub: "stayed on one project?" },
+  { key: "deepWorkScore", label: "Deep work", ask: "Did I protect the blocks?" },
+  { key: "shippedScore", label: "Shipped", ask: "Did I ship something?" },
+  { key: "oneProjectScore", label: "One focus", ask: "Did I stay on one project?" },
 ] as const;
-
 type ScoreKey = (typeof DIMENSIONS)[number]["key"];
+const full = (s: Card) => DIMENSIONS.every((d) => s[d.key] != null);
 
-interface Props {
-  /** The day being viewed in the journal (yyyy-MM-dd). Defaults to today. */
-  date?: string;
-}
-
-export function WeeklyScorecard({ date }: Props) {
+/** Render with `key={weekStart}`: scores never carry from one week to the next. */
+export function WeeklyScorecard({ weekStart }: { weekStart: string }) {
   const { scorecard, scorecards, loadScorecard, loadScorecards, saveScorecard } = useProductivity();
-  const pendingRef = useRef<WeeklyScorecardInput | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const weekStart = useMemo(() => {
-    const base = date ? parseISO(date) : new Date();
-    return format(startOfWeek(base, { weekStartsOn: 1 }), "yyyy-MM-dd");
-  }, [date]);
-
-  const weekLabel = useMemo(() => {
-    const base = date ? parseISO(date) : new Date();
-    return `WEEK OF ${format(startOfWeek(base, { weekStartsOn: 1 }), "d MMM").toUpperCase()}`;
-  }, [date]);
+  const [ready, setReady] = useState(false);
+  const [pending, setPending] = useState<Partial<Record<ScoreKey, number>>>({});
+  const unsaved = useRef<WeeklyScorecardInput | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
-    loadScorecard(weekStart);
+    let gone = false;
+    loadScorecard(weekStart).then(() => { if (!gone) setReady(true); });
     loadScorecards();
-  }, [weekStart, loadScorecard, loadScorecards]);
-
-  // Debounced save
-  const debouncedSave = useCallback(
-    (data: WeeklyScorecardInput) => {
-      pendingRef.current = data;
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => {
-        if (pendingRef.current) {
-          saveScorecard(pendingRef.current);
-          pendingRef.current = null;
-        }
-      }, 600);
-    },
-    [saveScorecard],
-  );
-
-  // Flush any pending save when the week changes or on unmount, then reset
-  // so optimistic values never carry across weeks.
-  useEffect(() => {
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-      if (pendingRef.current) saveScorecard(pendingRef.current);
-      pendingRef.current = null;
+      gone = true;
+      clearTimeout(timer.current);
+      if (unsaved.current) saveScorecard(unsaved.current);
+      unsaved.current = null;
     };
-  }, [weekStart, saveScorecard]);
+  }, [weekStart, loadScorecard, loadScorecards, saveScorecard]);
 
-  function handleScore(key: ScoreKey, value: number) {
-    const current: WeeklyScorecardInput = {
+  const stored = scorecard?.weekStart === weekStart ? scorecard : null;
+  const score = (key: ScoreKey) => pending[key] ?? stored?.[key];
+
+  function rate(key: ScoreKey, value: number) {
+    const next = { ...pending, [key]: value };
+    setPending(next);
+    unsaved.current = {
       weekStart,
-      deepWorkScore: scorecard?.deepWorkScore ?? undefined,
-      shippedScore: scorecard?.shippedScore ?? undefined,
-      oneProjectScore: scorecard?.oneProjectScore ?? undefined,
-      ...pendingRef.current,
-      [key]: value,
+      deepWorkScore: stored?.deepWorkScore,
+      shippedScore: stored?.shippedScore,
+      oneProjectScore: stored?.oneProjectScore,
+      notes: stored?.notes,
+      ...next,
     };
-    debouncedSave(current);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      if (unsaved.current) saveScorecard(unsaved.current);
+      unsaved.current = null;
+    }, 600);
   }
 
-  function getScore(key: ScoreKey): number | undefined {
-    // Prefer pending (optimistic) over stored
-    if (pendingRef.current && pendingRef.current[key] != null) {
-      return pendingRef.current[key] as number;
-    }
-    return scorecard?.[key] ?? undefined;
-  }
+  const scores = DIMENSIONS.map((d) => score(d.key)).filter((v): v is number => v != null);
+  const average = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
 
-  // Compute average
-  const scores = DIMENSIONS.map((d) => getScore(d.key)).filter((v): v is number => v != null);
-  const average = scores.length > 0 ? (scores.reduce((a, b) => a + b, 0) / scores.length) : null;
-
-  // Compute streak: consecutive past weeks with all 3 scores filled
-  const streak = useMemo(() => {
-    if (!scorecards.length) return 0;
-    const sorted = [...scorecards]
-      .filter((s) => s.weekStart < weekStart)
-      .sort((a, b) => b.weekStart.localeCompare(a.weekStart));
-
-    let count = 0;
-    for (const sc of sorted) {
-      if (sc.deepWorkScore != null && sc.shippedScore != null && sc.oneProjectScore != null) {
-        count++;
-      } else {
-        break;
-      }
-    }
-    return count;
-  }, [scorecards, weekStart]);
+  // Fully scored weeks in a row before this one.
+  const past = scorecards.filter((s) => s.weekStart < weekStart).sort((a, b) => b.weekStart.localeCompare(a.weekStart));
+  const gap = past.findIndex((s) => !full(s));
+  const streak = gap === -1 ? past.length : gap;
 
   return (
-    <div className="border border-white/8 bg-white/[0.018] p-4 space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <span className="text-[9px] font-black tracking-[0.12em] uppercase text-white/60">
-          {weekLabel}
-        </span>
-        {streak > 0 && (
-          <span className="text-[9px] font-black tracking-[0.08em] text-[#FFD600]/70">
-            {streak}w streak
-          </span>
-        )}
-      </div>
-
-      {/* Dimensions */}
-      <div className="space-y-3">
-        {DIMENSIONS.map(({ key, label }) => {
-          const current = getScore(key);
+    <Tile hue={HUES.violet} level={average / 5} label="Week score">
+      <TileHead title="Week score">
+        <p>{average ? <><Rolling text={average.toFixed(1)} /> of 5</> : `From ${format(parseISO(weekStart), "d MMM")}`}</p>
+      </TileHead>
+      <div className="jn-scores">
+        {DIMENSIONS.map(({ key, label, ask }) => {
+          const now = score(key) ?? 0;
           return (
-            <div key={key} className="space-y-1.5">
-              <span className="text-[9px] font-black tracking-[0.1em] uppercase text-white/60">
-                {label}
-              </span>
-              <div className="flex items-center gap-1.5">
+            <div key={key} role="group" aria-label={ask}>
+              <span><b>{label}</b>{ask}</span>
+              <div className="jn-drops">
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <button
-                    key={n}
-                    onClick={() => handleScore(key, n)}
-                    className={cn(
-                      "w-5 h-5 border transition-all duration-150",
-                      current != null && n <= current
-                        ? "border-[#FFD600] bg-[#FFD600]"
-                        : "border-white/15 hover:border-white/30 bg-transparent",
-                    )}
-                  />
+                  <button key={n} type="button" disabled={!ready} aria-label={`${n} of 5`} aria-pressed={now === n} data-in={n <= now}
+                    onClick={(e) => { rate(key, n); burstFrom(e.currentTarget, [HUES.violet.color, INK, "#ffffff"], 4 + n * 3, 0.5 + n * 0.12); }}>
+                    <i style={{ transitionDelay: `${n * 35}ms` }} />
+                  </button>
                 ))}
-                {current != null && (
-                  <span className="font-mono text-sm text-white ml-1.5">{current}</span>
-                )}
               </div>
             </div>
           );
         })}
       </div>
-
-      {/* Average */}
-      {average != null && (
-        <div className="flex items-center justify-between pt-2 border-t border-white/8">
-          <span className="text-[9px] font-black tracking-[0.1em] uppercase text-white/40">
-            Average
-          </span>
-          <span className="font-mono text-sm text-[#FFD600]">
-            {average.toFixed(1)}
-          </span>
-        </div>
-      )}
-    </div>
+      {streak > 0 && <p className="jn-none">{streak} {streak === 1 ? "week" : "weeks"} scored in a row before this one.</p>}
+    </Tile>
   );
 }

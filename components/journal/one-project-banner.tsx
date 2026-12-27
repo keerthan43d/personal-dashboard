@@ -1,198 +1,75 @@
 "use client";
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import { Target, Pencil, Calendar, Plus } from "lucide-react";
+import { differenceInCalendarDays, format, isValid, parseISO } from "date-fns";
+import { Pencil, Plus } from "lucide-react";
 import { useOneProject } from "@/lib/hooks/use-one-project";
+import { burstFrom, emitFx } from "@/components/kinetic/fx";
+import { HUES, INK } from "@/components/kinetic/hues";
+import { Rolling, Tick, Tile } from "@/components/kinetic/parts";
 import { OneProjectDialog } from "./one-project-dialog";
-import type { OneProject, Milestone, OneProjectInput } from "@/lib/db/schemas";
+import type { Milestone, OneProjectInput } from "@/lib/db/schemas";
 
-export function OneProjectBanner() {
+export function OneProjectBanner({ today }: { today: string }) {
   const { project, loading, load, create, update } = useOneProject();
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const [open, setOpen] = useState(false);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useEffect(() => { load(); }, [load]);
 
-  async function handleSave(data: OneProjectInput) {
-    if (project) {
-      await update(project.id, data);
-    } else {
-      await create(data);
-    }
+  async function save(data: OneProjectInput) {
+    if (project) await update(project.id, data);
+    else await create(data);
   }
 
-  function toggleMilestone(milestone: Milestone) {
+  const steps = project?.milestones ?? [];
+  const done = steps.filter((m) => m.done).length;
+  const target = project?.targetDate ? parseISO(project.targetDate) : null;
+  const days = target && isValid(target) ? differenceInCalendarDays(target, parseISO(today)) : null;
+
+  function toggle(e: React.MouseEvent, step: Milestone) {
     if (!project) return;
-    const updated = project.milestones.map((m) =>
-      m.id === milestone.id ? { ...m, done: !m.done } : m
-    );
-    update(project.id, { milestones: updated });
+    update(project.id, { milestones: steps.map((m) => (m.id === step.id ? { ...m, done: !m.done } : m)) });
+    if (step.done) return;
+    burstFrom(e.currentTarget, [HUES.pink.color, INK, "#ffffff"], 20, 1);
+    if (done + 1 === steps.length) emitFx("hit", { title: "Shipped it", line: `${project.title}: every milestone done`, color: HUES.pink.color });
   }
 
-  const doneMilestones = project?.milestones.filter((m) => m.done).length ?? 0;
-  const totalMilestones = project?.milestones.length ?? 0;
-  const progress = totalMilestones > 0 ? (doneMilestones / totalMilestones) * 100 : 0;
-
-  function daysRemaining(): number | null {
-    if (!project?.targetDate) return null;
-    const target = new Date(project.targetDate);
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
-    target.setHours(0, 0, 0, 0);
-    return Math.ceil((target.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-  }
-
-  const days = daysRemaining();
-
-  if (loading) return null;
+  if (loading && !project) return <div className="vb-wide jn-wait" aria-hidden />;
 
   return (
     <>
-      <motion.div
-        initial={{ opacity: 0, y: -12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: "easeOut" }}
-      >
+      <Tile hue={HUES.pink} level={steps.length ? done / steps.length : 0} wide label="The one project">
         {!project ? (
-          /* ── Empty state ── */
-          <button
-            onClick={() => setDialogOpen(true)}
-            className="w-full border border-[#FFD600]/30 bg-[#FFD600]/[0.03] px-5 py-4 flex items-center gap-3 hover:bg-[#FFD600]/[0.06] transition-colors group"
-          >
-            <Target className="w-5 h-5 text-[#FFD600]/60 group-hover:text-[#FFD600] transition-colors" />
-            <div className="flex-1 text-left">
-              <span className="text-[10px] font-black tracking-[0.1em] uppercase text-white/60 group-hover:text-white/80 transition-colors">
-                The ONE Project
-              </span>
-              <p className="text-sm font-semibold text-[#FFD600]/70 group-hover:text-[#FFD600] mt-0.5 transition-colors flex items-center gap-1.5">
-                <Plus className="w-3.5 h-3.5" />
-                Set your ONE project
-              </p>
-            </div>
+          <button type="button" className="jn-set" onClick={() => setOpen(true)}>
+            <Plus size={34} aria-hidden />
+            <span><b>Set your one project</b>The single thing that matters most right now.</span>
           </button>
         ) : (
-          /* ── Active state ── */
-          <div className="border border-[#FFD600]/30 bg-[#FFD600]/[0.03] px-5 py-4">
-            {/* Header row */}
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <Target className="w-5 h-5 text-[#FFD600] shrink-0" />
-                <div className="min-w-0">
-                  <span className="text-[10px] font-black tracking-[0.1em] uppercase text-white/60 block">
-                    The ONE Project
-                  </span>
-                  <h3 className="text-lg font-black tracking-[0.06em] uppercase text-white truncate mt-0.5">
-                    {project.title}
-                  </h3>
-                </div>
-              </div>
-              <button
-                onClick={() => setDialogOpen(true)}
-                className="text-white/45 hover:text-white/60 transition-colors shrink-0 mt-1"
-              >
-                <Pencil className="w-3.5 h-3.5" />
-              </button>
+          <div className="jn-one">
+            <div>
+              <p>The one project</p>
+              <h2>{project.title} <button type="button" className="vb-round" aria-label="Edit the one project" onClick={() => setOpen(true)}><Pencil size={18} /></button></h2>
+              {project.description && <p>{project.description}</p>}
             </div>
-
-            {/* Target date */}
-            {project.targetDate && (
-              <div className="flex items-center gap-1.5 mt-2.5 ml-8">
-                <Calendar className="w-3 h-3 text-white/40" />
-                <span className="text-[10px] font-black tracking-[0.1em] uppercase text-white/60">
-                  {project.targetDate}
-                </span>
-                {days !== null && (
-                  <span
-                    className={`text-[10px] font-black tracking-[0.1em] uppercase ml-1 ${
-                      days <= 0
-                        ? "text-rose-400"
-                        : days <= 7
-                          ? "text-amber-400"
-                          : "text-[#FFD600]/80"
-                    }`}
-                  >
-                    {days <= 0
-                      ? days === 0
-                        ? "// TODAY"
-                        : `// ${Math.abs(days)}d OVERDUE`
-                      : `// ${days}d LEFT`}
-                  </span>
-                )}
-              </div>
+            {days !== null && (
+              <p className="jn-left">
+                <Rolling text={String(Math.abs(days))} />
+                <span>{Math.abs(days) === 1 ? "day" : "days"} {days < 0 ? "over" : "left"}<br />{format(target!, "d MMM yyyy")}</span>
+              </p>
             )}
-
-            {/* Milestones */}
-            {totalMilestones > 0 && (
-              <div className="mt-4 ml-8 space-y-2">
-                {/* Progress bar */}
-                <div className="flex items-center gap-3">
-                  <div className="flex-1 h-1 bg-white/10 overflow-hidden">
-                    <motion.div
-                      className="h-full bg-[#FFD600]"
-                      initial={{ width: 0 }}
-                      animate={{ width: `${progress}%` }}
-                      transition={{ duration: 0.4, ease: "easeOut" }}
-                    />
-                  </div>
-                  <span className="text-[10px] font-black tracking-[0.1em] uppercase text-white/60 shrink-0">
-                    {doneMilestones}/{totalMilestones}
-                  </span>
-                </div>
-
-                {/* Checklist */}
-                <div className="space-y-1">
-                  {project.milestones.map((m) => (
-                    <button
-                      key={m.id}
-                      onClick={() => toggleMilestone(m)}
-                      className="flex items-center gap-2.5 w-full text-left group/ms hover:bg-white/[0.02] px-1 py-0.5 -mx-1 transition-colors"
-                    >
-                      <div
-                        className={`w-3.5 h-3.5 border shrink-0 flex items-center justify-center transition-colors ${
-                          m.done
-                            ? "border-[#FFD600] bg-[#FFD600]"
-                            : "border-white/25 group-hover/ms:border-white/40"
-                        }`}
-                      >
-                        {m.done && (
-                          <svg
-                            className="w-2.5 h-2.5 text-black"
-                            viewBox="0 0 12 12"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth={2}
-                            strokeLinecap="square"
-                          >
-                            <path d="M2 6l3 3 5-5" />
-                          </svg>
-                        )}
-                      </div>
-                      <span
-                        className={`text-xs transition-colors ${
-                          m.done
-                            ? "text-white/40 line-through"
-                            : "text-white/80 group-hover/ms:text-white"
-                        }`}
-                      >
-                        {m.label}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+            {steps.length > 0 && (
+              <ul className="jn-steps">
+                {steps.map((m) => (
+                  <li key={m.id} data-done={m.done}>
+                    <Tick done={m.done} label={m.label} onClick={(e) => toggle(e, m)} />
+                    <span>{m.label}</span>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
         )}
-      </motion.div>
-
-      <OneProjectDialog
-        key={project?.id ?? "new"}
-        open={dialogOpen}
-        onClose={() => setDialogOpen(false)}
-        existing={project ?? undefined}
-        onSave={handleSave}
-      />
+      </Tile>
+      {open && <OneProjectDialog onClose={() => setOpen(false)} existing={project ?? undefined} onSave={save} />}
     </>
   );
 }

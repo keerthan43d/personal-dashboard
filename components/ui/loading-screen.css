@@ -1,0 +1,60 @@
+/* Timeline, in seconds: 0 ball drops, .4 lands, .95 bursts, 1.25 columns shoot in,
+   1.7 letters land, 2.35 letters stretch, 3 everything flies apart, 3.9 gone. */
+.ld { position: fixed; inset: 0; z-index: 9999; overflow: hidden; cursor: pointer; user-select: none; animation: ld-root 3.9s linear both; transition: opacity .2s; }
+.ld[data-stage="skip"] { opacity: 0; pointer-events: none; }
+/* Black until the columns cover the screen, then clear so the page shows as they part. */
+@keyframes ld-root {
+  0%, 62% { background: #000; }
+  62.1%, 99% { background: transparent; visibility: visible; }
+  100% { background: transparent; visibility: hidden; }
+}
+.ld i { position: absolute; display: block; }
+
+/* The ball */
+.ld-ball { left: 50%; top: 50%; width: 24vmin; height: 24vmin; margin: -12vmin; background: #FFB21A; border-radius: 50% !important; animation: ld-drop 1s both; }
+@keyframes ld-drop {
+  0% { transform: translateY(-85vh) scale(.75, 1.4); animation-timing-function: cubic-bezier(.6, 0, 1, .7); }
+  40% { transform: translateY(5vmin) scale(1.65, .45); background: #FFB21A; animation-timing-function: cubic-bezier(.1, .7, .4, 1); }
+  58% { transform: translateY(-20vmin) scale(.86, 1.2) rotate(12deg); animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+  74% { transform: translateY(3vmin) scale(1.35, .68); background: #FF6B4F; animation-timing-function: ease-out; }
+  86% { transform: scale(.55); background: #FF7DBE; animation-timing-function: ease-in; }
+  95% { transform: scale(1.9); opacity: 1; background: #fff; }
+  100% { transform: scale(2.6); opacity: 0; background: #fff; }
+}
+.ld-ring { left: 50%; top: 50%; width: 30vmin; height: 30vmin; margin: -15vmin; border: 3vmin solid; border-radius: 50% !important; opacity: 0; animation: ld-ring .8s cubic-bezier(.1, .7, .3, 1) calc(.4s + var(--i) * .27s); }
+@keyframes ld-ring { from { transform: scale(.3); opacity: 1; } to { transform: scale(6.5); opacity: 0; border-width: 0; } }
+
+/* Confetti */
+.ld-spark { left: 50%; top: 50%; width: var(--size); height: var(--size); opacity: 0; border-radius: 50% !important; animation: ld-fly .95s cubic-bezier(.08, .72, .3, 1) calc(.92s + var(--late)); }
+.ld-spark[data-shape="1"] { width: calc(var(--size) * 2.4); border-radius: 99px !important; }
+.ld-spark[data-shape="2"] { border-radius: 5px !important; }
+.ld-spark-last { animation-delay: calc(2.95s + var(--late)); animation-duration: .85s; }
+@keyframes ld-fly {
+  from { transform: rotate(var(--a)) translateX(0) scale(.2); opacity: 1; }
+  70% { opacity: 1; }
+  to { transform: rotate(var(--a)) translateX(var(--far)) rotate(540deg) scale(.5); opacity: 0; }
+}
+
+/* Each colour flies to its own edge, then comes back as a column. */
+.ld-seed { left: 50%; top: 50%; width: 11vmin; height: 11vmin; margin: -5.5vmin; opacity: 0; border-radius: 50% !important; animation: ld-seed .46s cubic-bezier(.5, -.5, .8, .6) calc(.93s + var(--i) * .035s); }
+@keyframes ld-seed {
+  from { transform: none; opacity: 1; }
+  to { transform: translate(calc((var(--i) - 2.5) * 100vw / 6), calc(var(--way) * 56vh)) scale(.8, 1.7); opacity: 1; }
+}
+.ld-col { left: calc(var(--i) * 100% / 6); width: calc(100% / 6 + 1px); top: -20%; height: 140%; border-radius: 9vw !important;
+  animation: ld-in .62s cubic-bezier(.3, 1.35, .5, 1) calc(1.27s + var(--i) * .05s) both, ld-out .62s cubic-bezier(.7, -.25, .5, 1) calc(3s + var(--off) * .09s) forwards; }
+@keyframes ld-in { from { transform: translateY(calc(var(--way) * 105%)); } to { transform: none; } }
+@keyframes ld-out { to { transform: translateY(calc(var(--way) * -110%)); } }
+
+/* The name */
+.ld-name { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; color: #16121f; font-size: min(17.5vw, 38vh); line-height: .86; font-weight: 800; letter-spacing: -.02em; }
+.ld-name > div { display: flex; }
+.ld-hit { display: block;
+  animation: ld-slam .5s cubic-bezier(.2, 1.5, .4, 1) calc(1.68s + var(--n) * .04s) both, ld-leave .55s cubic-bezier(.6, -.4, .8, .5) calc(2.98s + var(--i) * .025s) forwards; }
+.ld-hit b { display: block; font-weight: 800; font-stretch: 84%; transform-origin: 50% 85%; animation: ld-wave .56s ease-in-out calc(2.32s + var(--i) * .055s) both; }
+@keyframes ld-slam { from { transform: translateY(calc(var(--way) * 75vh)) rotate(var(--tilt)) scale(2.4); } to { transform: none; } }
+@keyframes ld-leave { 30%, to { color: #fff; } to { transform: translateY(calc(var(--way) * 100vh)) rotate(var(--tilt)) scale(1.5); } }
+@keyframes ld-wave { 0%, 100% { font-stretch: 84%; transform: none; } 45% { font-stretch: 125%; transform: scaleY(1.22); } }
+
+/* People who ask their device for less motion go straight to the page. */
+@media (prefers-reduced-motion: reduce) { .ld { display: none; } }

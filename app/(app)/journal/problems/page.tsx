@@ -1,187 +1,76 @@
 "use client";
-import { useEffect, useState, useMemo } from "react";
-import { motion } from "framer-motion";
-import { Search, Pencil } from "lucide-react";
+import { useEffect, useState } from "react";
 import { format, parseISO } from "date-fns";
-
-import { Topbar }    from "@/components/layout/topbar";
-import { PageShell } from "@/components/shared/page-shell";
-import { Input }     from "@/components/ui/input";
+import { Pencil, Plus } from "lucide-react";
 import { ProblemDialog } from "@/components/journal/problem-dialog";
-
+import { attempt } from "@/components/kinetic/actions";
+import { HUES } from "@/components/kinetic/hues";
+import { Back, Chips, Hero, Loading, type LoadState } from "@/components/kinetic/layout";
+import { KineticPage, useToday } from "@/components/kinetic/page";
+import { ConfirmDelete, Pills, Rolling } from "@/components/kinetic/parts";
 import { useJournal } from "@/lib/hooks/use-journal";
-import { cn } from "@/lib/utils";
-import type { ProblemLog, ProblemLogInput } from "@/lib/db/schemas";
-import { format as dateFmt } from "date-fns";
+import type { ProblemLog } from "@/lib/db/schemas";
+
+type View = "all" | "open" | "solved";
 
 export default function ProblemsPage() {
-  const { problems, loading, loadProblems, addProblem, editProblem, removeProblem } = useJournal();
+  const today = useToday();
+  const { problems, loadProblems, addProblem, editProblem, removeProblem } = useJournal();
+  const [state, setState] = useState<LoadState>("loading");
+  const [search, setSearch] = useState("");
+  const [tag, setTag] = useState<string | null>(null);
+  const [view, setView] = useState<View>("all");
+  const [dialog, setDialog] = useState<{ problem?: ProblemLog } | null>(null);
 
-  const [search,  setSearch]  = useState("");
-  const [tagFilter, setTagFilter] = useState<string | null>(null);
-  const [editing, setEditing] = useState<ProblemLog | undefined>(undefined);
-  const [dialogOpen, setDialogOpen] = useState(false);
+  useEffect(() => {
+    if (state === "loading") loadProblems().then(() => setState("ready"), (e) => { console.error("[Problems] load error:", e); setState("failed"); });
+  }, [state, loadProblems]);
 
-  useEffect(() => { loadProblems(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // All unique tags
-  const allTags = useMemo(() => {
-    const s = new Set<string>();
-    problems.forEach((p) => p.tags.forEach((t) => s.add(t)));
-    return Array.from(s).sort();
-  }, [problems]);
-
-  const filtered = useMemo(() => {
-    let list = problems;
-    if (tagFilter) list = list.filter((p) => p.tags.includes(tagFilter));
-    if (search) {
-      const q = search.toLowerCase();
-      list = list.filter((p) =>
-        p.title.toLowerCase().includes(q) ||
-        p.whatTheProblemWas?.toLowerCase().includes(q) ||
-        p.context?.toLowerCase().includes(q) ||
-        p.whatSolvedIt?.toLowerCase().includes(q) ||
-        p.tags.some((t) => t.toLowerCase().includes(q))
-      );
-    }
-    return list;
-  }, [problems, tagFilter, search]);
-
-  async function handleSave(data: ProblemLogInput) {
-    if (editing) {
-      await editProblem(editing.id, data);
-    } else {
-      await addProblem(data);
-    }
-  }
-
-  async function handleDelete() {
-    if (editing) {
-      await removeProblem(editing.id);
-      setEditing(undefined);
-      setDialogOpen(false);
-    }
-  }
-
-  const todayStr = format(new Date(), "yyyy-MM-dd");
+  const tags = [...new Set(problems.flatMap((p) => p.tags))].sort();
+  const q = search.trim().toLowerCase();
+  const found = problems.filter((p) => (!tag || p.tags.includes(tag)) &&
+    (!q || [p.title, p.whatTheProblemWas, p.context, p.whatDidntWork, p.whatSolvedIt, p.whyItWorked, ...p.tags].some((t) => t?.toLowerCase().includes(q))));
+  const solved = found.filter((p) => p.whatSolvedIt);
+  const shown = view === "all" ? found : view === "solved" ? solved : found.filter((p) => !p.whatSolvedIt);
 
   return (
-    <>
-      <Topbar
-        title="Problem Log"
-        subtitle={`${problems.length} logged`}
-      />
-
-      <PageShell>
-        {/* Search + filter row */}
-        <div className="flex flex-col sm:flex-row gap-3 mb-6">
-          <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/50" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search problems…"
-              className="pl-8 bg-transparent border-white/15 text-sm text-white/80 placeholder:text-white/45 focus-visible:ring-[#FFD600]/30"
-            />
+    <KineticPage title="Journal" subtitle="Problem log">
+      <Back href="/journal">Journal</Back>
+      <Hero sub="What went wrong, and what fixed it." actions={state === "ready" && <button type="button" className="vb-btn vb-btn-light" onClick={() => setDialog({})}><Plus size={20} aria-hidden /> Log a problem</button>}>
+        <Rolling text={String(problems.filter((p) => p.whatSolvedIt).length)} /> <span>{problems.filter((p) => p.whatSolvedIt).length === 1 ? "problem solved" : "problems solved"}</span>
+      </Hero>
+      <Loading state={state} what="your problem log" onRetry={() => setState("loading")} />
+      {state === "ready" && (
+        <>
+          <div className="kx-bar">
+            <Pills label="Show" value={view} onChange={setView} color={view === "open" ? HUES.coral.color : view === "solved" ? HUES.green.color : undefined} options={[
+              { value: "all", label: "All", count: found.length }, { value: "open", label: "Not solved", count: found.length - solved.length }, { value: "solved", label: "Solved", count: solved.length }]} />
+            <input type="search" className="vb-search" aria-label="Search problems" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
-
-          {allTags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 items-center overflow-x-auto pb-1">
-              <button
-                onClick={() => setTagFilter(null)}
-                className={cn(
-                  "px-2.5 py-1 text-[9px] font-black tracking-[0.1em] uppercase border transition-colors",
-                  !tagFilter
-                    ? "border-[#FFD600]/50 text-[#FFD600]/80 bg-[#FFD600]/5"
-                    : "border-white/10 text-white/50 hover:border-white/20 hover:text-white/50"
-                )}
-              >
-                All
-              </button>
-              {allTags.map((t) => (
-                <button
-                  key={t}
-                  onClick={() => setTagFilter(tagFilter === t ? null : t)}
-                  className={cn(
-                    "px-2.5 py-1 text-[9px] font-black tracking-[0.1em] uppercase border transition-colors",
-                    tagFilter === t
-                      ? "border-[#FFD600]/50 text-[#FFD600]/80 bg-[#FFD600]/5"
-                      : "border-white/10 text-white/50 hover:border-white/20 hover:text-white/50"
-                  )}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Empty state */}
-        {!loading && filtered.length === 0 && (
-          <div className="text-center py-20 text-white/20">
-            <p className="text-sm">
-              {problems.length === 0
-                ? "No problems logged yet. Add one from the journal entry page."
-                : "No results matching your filter."}
-            </p>
+          {tags.length > 0 && <div style={{ marginBottom: 24 }}><Chips label="Tags" options={tags.map((t) => ({ value: t, label: t }))} on={(t) => tag === t} onToggle={(t) => setTag(tag === t ? null : t)} /></div>}
+          {!shown.length && <p className="vb-empty">{problems.length ? "No problems match." : "Nothing logged yet. The next time something breaks, write down the fix here."}</p>}
+          <div className="kx-cards">
+            {shown.map((p, i) => (
+              <article key={p.id} className="kx-card" style={{ background: p.whatSolvedIt ? HUES.green.pale : HUES.coral.pale, animationDelay: `${Math.min(i, 16) * 40}ms` }}>
+                <div className="kx-meta"><span className="kx-badge" style={{ background: p.whatSolvedIt ? HUES.green.color : HUES.coral.color }}>{p.whatSolvedIt ? "Solved" : "Not solved"}</span>{p.context}</div>
+                <h3>{p.title}</h3>
+                {p.whatTheProblemWas && <p>{p.whatTheProblemWas}</p>}
+                {p.whatDidntWork && <p><b>Didn&apos;t work:</b> {p.whatDidntWork}</p>}
+                {p.whatSolvedIt && <p><b>Fix:</b> {p.whatSolvedIt}</p>}
+                {p.whyItWorked && <p><b>Why:</b> {p.whyItWorked}</p>}
+                {p.tags.length > 0 && <div className="kx-tags">{p.tags.map((t) => <span key={t}>{t}</span>)}</div>}
+                <footer>
+                  <small>{format(parseISO(p.entryDate), "d MMM yyyy")}</small>
+                  <button type="button" className="vb-round" aria-label={`Edit ${p.title}`} title="Edit" onClick={() => setDialog({ problem: p })}><Pencil size={16} /></button>
+                  <ConfirmDelete label={`Delete ${p.title}`} onConfirm={() => void attempt(() => removeProblem(p.id))} />
+                </footer>
+              </article>
+            ))}
           </div>
-        )}
-
-        {/* Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {filtered.map((p, i) => (
-            <motion.div
-              key={p.id}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.03 }}
-              className="group relative border border-white/8 bg-[#080808] p-4 hover:border-white/15 transition-colors cursor-pointer"
-              onClick={() => { setEditing(p); setDialogOpen(true); }}
-            >
-              <button
-                onClick={(e) => { e.stopPropagation(); setEditing(p); setDialogOpen(true); }}
-                className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity text-white/45 hover:text-white/60"
-              >
-                <Pencil className="w-3.5 h-3.5" />
-              </button>
-
-              <p className="text-sm font-semibold text-white pr-5 leading-snug">{p.title}</p>
-
-              <p className="text-[10px] font-black tracking-[0.08em] uppercase text-white/60 mt-1">
-                {dateFmt(parseISO(p.entryDate), "d MMM yyyy")}
-                {p.context && <> · {p.context}</>}
-              </p>
-
-              {p.whatSolvedIt && (
-                <p className="text-xs text-white/75 mt-2 line-clamp-2">→ {p.whatSolvedIt}</p>
-              )}
-
-              {p.tags.length > 0 && (
-                <div className="flex flex-wrap gap-1 mt-3">
-                  {p.tags.map((t) => (
-                    <span
-                      key={t}
-                      className="px-1.5 py-0.5 text-[9px] font-black tracking-[0.08em] uppercase border border-white/20 text-white/60"
-                    >
-                      {t}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </motion.div>
-          ))}
-        </div>
-
-        <ProblemDialog
-          key={editing?.id ?? "new"}
-          open={dialogOpen}
-          onClose={() => { setDialogOpen(false); setEditing(undefined); }}
-          entryDate={editing?.entryDate ?? todayStr}
-          existing={editing}
-          onSave={handleSave}
-          onDelete={editing ? handleDelete : undefined}
-        />
-      </PageShell>
-    </>
+        </>
+      )}
+      {dialog && <ProblemDialog open onClose={() => setDialog(null)} entryDate={dialog.problem?.entryDate ?? today} existing={dialog.problem} suggestions={tags}
+        onSave={async (data) => { if (dialog.problem) await editProblem(dialog.problem.id, data); else await addProblem(data); }} />}
+    </KineticPage>
   );
 }

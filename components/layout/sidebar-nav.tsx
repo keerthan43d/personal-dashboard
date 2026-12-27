@@ -2,208 +2,72 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  LayoutDashboard,
-  Users,
-  BookOpen,
-  Film,
-  Tv,
-  Settings,
-  LogOut,
-  BookMarked,
-  PenLine,
-  Newspaper,
-  Flower2,
-  Wallet,
-  Crown,
-  Bot,
-  Swords,
-  Megaphone,
-} from "lucide-react";
-import { cn } from "@/lib/utils";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-  SidebarFooter,
-  useSidebar,
-} from "@/components/ui/sidebar";
+import { motion, MotionConfig } from "framer-motion";
+import { LogOut } from "lucide-react";
+import { Sidebar, useSidebar } from "@/components/ui/sidebar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuth } from "@/lib/hooks/use-auth";
+import { anek } from "@/components/kinetic/font";
+import { NAV, SETTINGS, isActive, type NavItem } from "./nav";
+import "./shell.css";
 
-const NAV = [
-  { href: "/",        label: "DASHBOARD", icon: LayoutDashboard },
-  { href: "/journal", label: "JOURNAL",   icon: BookMarked },
-  { href: "/mma-journal", label: "MMA JOURNAL", icon: Swords },
-  { href: "/marketing-journal", label: "MARKETING JOURNAL", icon: Megaphone },
-  { href: "/stupa",   label: "THE STUPA", icon: Flower2 },
-  { href: "/expenses", label: "EXPENSES", icon: Wallet },
-  { href: "/clients", label: "CLIENTS",   icon: Users },
-  { href: "/books",     label: "LIBRARY",   icon: BookOpen },
-  { href: "/movies",    label: "VISIONS",   icon: Film },
-  { href: "/tv-shows",  label: "TV SHOWS",  icon: Tv },
-  { href: "/news", label: "NEWS", icon: Newspaper },
-  { href: "/linkedin-workflow", label: "CONTENT", icon: PenLine },
-  { href: "/gods",     label: "GODS OF MARKETING", icon: Crown },
-  { href: "/llm-arena", label: "LLM ARENA", icon: Bot },
-];
+/** Shows the name beside the icon while the sidebar is collapsed. */
+function Named({ label, show, children }: { label: string; show: boolean; children: React.ReactElement }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      {show && <TooltipContent side="right" sideOffset={10} className={`sh-tip ${anek.className}`}>{label}</TooltipContent>}
+    </Tooltip>
+  );
+}
 
 export function SidebarNav() {
   const pathname = usePathname();
-  const { open } = useSidebar();
+  const { open, isMobile, setOpenMobile } = useSidebar();
   const { logout } = useAuth();
+  const small = !open && !isMobile;
+
+  const item = ({ href, label, icon: Icon, hue }: NavItem) => {
+    const active = isActive(href, pathname);
+    return (
+      <li key={href}>
+        <Named label={label} show={small}>
+          <Link href={href} className="sh-link" aria-label={label} aria-current={active ? "page" : undefined}
+            style={{ "--hue": hue.color } as React.CSSProperties} onClick={() => setOpenMobile(false)}>
+            {active && (
+              <motion.span layoutId="sh-pill" className="sh-pill" style={{ background: hue.color, borderRadius: 22 }}
+                transition={{ type: "spring", stiffness: 420, damping: 30 }} />
+            )}
+            <Icon size={20} strokeWidth={2.2} aria-hidden />
+            <span className="sh-label">{label}</span>
+          </Link>
+        </Named>
+      </li>
+    );
+  };
 
   return (
-    <Sidebar collapsible="icon" className="border-r border-white/8 bg-black">
-
-      {/* ── Logo / Brand ─────────────────────────────────────── */}
-      <SidebarHeader className="px-4 py-4 border-b border-white/8">
-        <Link href="/" className="flex items-center gap-3 group">
-          {/* Logo mark */}
-          <div className="flex-shrink-0 w-8 h-8 overflow-hidden">
-            <Image
-              src="/logo.jpeg"
-              alt="Command Chamber"
-              width={32}
-              height={32}
-              className="w-full h-full object-cover"
-              priority
-            />
-          </div>
-          <AnimatePresence>
-            {open && (
-              <motion.div
-                initial={{ opacity: 0, width: 0 }}
-                animate={{ opacity: 1, width: "auto" }}
-                exit={{ opacity: 0, width: 0 }}
-                transition={{ duration: 0.15, ease: "linear" }}
-                className="overflow-hidden"
-              >
-                <span className="text-[12px] font-black tracking-[0.14em] uppercase text-white whitespace-nowrap">
-                  COMMAND
-                </span>
-                <span className="text-[12px] font-black tracking-[0.14em] uppercase text-[#FFD600] ml-1.5 whitespace-nowrap">
-                  CHAMBER
-                </span>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </Link>
-      </SidebarHeader>
-
-      {/* ── Nav ──────────────────────────────────────────────── */}
-      <SidebarContent className="py-2 px-2">
-        <SidebarMenu>
-          {NAV.map(({ href, label, icon: Icon }) => {
-            const active =
-              href === "/" ? pathname === "/" : pathname.startsWith(href);
-
-            return (
-              <SidebarMenuItem key={href}>
-                <SidebarMenuButton
-                  asChild
-                  isActive={active}
-                  tooltip={label}
-                  className={cn(
-                    "group relative h-9 transition-all duration-150 ease-linear border-l-2",
-                    active
-                      ? "border-l-[#FFD600] bg-white/[0.03] text-white"
-                      : "border-l-transparent text-white/55 hover:text-white/70 hover:bg-white/[0.02]"
-                  )}
-                >
-                  <Link href={href} className="flex items-center gap-3 px-3">
-                    <Icon
-                      className={cn(
-                        "w-4 h-4 flex-shrink-0 transition-colors duration-150",
-                        active ? "text-[#FFD600]" : ""
-                      )}
-                      strokeWidth={active ? 2 : 1.75}
-                    />
-                    <AnimatePresence>
-                      {open && (
-                        <motion.span
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0 }}
-                          transition={{ duration: 0.12, ease: "linear" }}
-                          className="text-[10px] font-black tracking-[0.12em] uppercase whitespace-nowrap"
-                        >
-                          {label}
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            );
-          })}
-        </SidebarMenu>
-      </SidebarContent>
-
-      {/* ── Footer ───────────────────────────────────────────── */}
-      <SidebarFooter className="px-2 pb-3 border-t border-white/8 pt-3">
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              asChild
-              tooltip="Settings"
-              className={cn(
-                "h-9 transition-all duration-150 ease-linear border-l-2",
-                pathname === "/settings"
-                  ? "border-l-[#FFD600] bg-white/[0.03] text-white"
-                  : "border-l-transparent text-white/55 hover:text-white/70 hover:bg-white/[0.02]"
-              )}
-            >
-              <Link href="/settings" className="flex items-center gap-3 px-3">
-                <Settings
-                  className={cn("w-4 h-4 flex-shrink-0", pathname === "/settings" ? "text-[#FFD600]" : "")}
-                  strokeWidth={1.75}
-                />
-                <AnimatePresence>
-                  {open && (
-                    <motion.span
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.12, ease: "linear" }}
-                      className="text-[10px] font-black tracking-[0.12em] uppercase"
-                    >
-                      SETTINGS
-                    </motion.span>
-                  )}
-                </AnimatePresence>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              tooltip="Logout"
-              onClick={logout}
-              className="h-9 transition-all duration-150 ease-linear border-l-2 border-l-transparent text-white/55 hover:text-rose-400 hover:bg-rose-500/5 cursor-pointer"
-            >
-              <div className="flex items-center gap-3 px-3">
-                <LogOut className="w-4 h-4 flex-shrink-0" strokeWidth={1.75} />
-                <AnimatePresence>
-                  {open && (
-                    <motion.span
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.12, ease: "linear" }}
-                      className="text-[10px] font-black tracking-[0.12em] uppercase"
-                    >
-                      LOGOUT
-                    </motion.span>
-                  )}
-                </AnimatePresence>
-              </div>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarFooter>
+    <Sidebar collapsible="icon" className="border-r-0!">
+      <MotionConfig reducedMotion="user">
+        <div className={`sh-side ${anek.className}`} data-small={small}>
+          <Link href="/" className="sh-brand" aria-label="Command Chamber" onClick={() => setOpenMobile(false)}>
+            <Image src="/logo.jpeg" alt="" width={44} height={44} priority />
+            <span className="sh-label">Command <b>Chamber</b></span>
+          </Link>
+          <nav aria-label="Tabs" className="sh-nav"><ul>{NAV.map(item)}</ul></nav>
+          <ul className="sh-end">
+            {item(SETTINGS)}
+            <li>
+              <Named label="Log out" show={small}>
+                <button type="button" className="sh-link sh-out" aria-label="Log out" onClick={logout}>
+                  <LogOut size={20} strokeWidth={2.2} aria-hidden />
+                  <span className="sh-label">Log out</span>
+                </button>
+              </Named>
+            </li>
+          </ul>
+        </div>
+      </MotionConfig>
     </Sidebar>
   );
 }

@@ -1,0 +1,20 @@
+/* Marketing Journal only. */
+.mk-link { text-decoration: underline; text-underline-offset: 3px; }
+.mk-tile { min-height: 236px; }
+.mk-tile .vb-tile-in > .kx-meta { margin-top: 10px; }
+.mk-tile .kx-facts { margin: auto 0 0; padding-top: 24px; gap: 8px 28px; font-weight: 600; }
+.mk-logo { flex: none; width: 52px; height: 52px; object-fit: cover; background: #fff; border-radius: 16px !important; }
+.mk-tile .vb-head { flex-wrap: nowrap; align-items: start; }
+.mk-tile .vb-head h2 { min-width: 0; overflow-wrap: anywhere; }
+.mk-line { margin-top: 10px; font-weight: 500; white-space: pre-wrap; }
+.mk-acts { display: flex; align-items: center; gap: 2px; margin: auto -8px -8px 0; padding-top: 16px; font-weight: 600; }
+.mk-acts > :first-child { margin-right: auto; }
+.mk-lessons { display: grid; gap: 10px; margin-top: 18px; }
+.mk-lessons .kx-card { background: rgba(255, 255, 255, .72) !important; padding: 18px; border-radius: 22px !important; }
+.mk-lessons .kx-badge:first-child { display: none; }
+.mk-lessons .kx-meta:has(> :only-child) { display: none; }
+.mk-sample { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 48px; }
+.mk-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.mk-swatches button { width: 40px; height: 40px; border-radius: 50% !important; transition: transform .25s var(--spring); }
+.mk-swatches button[aria-pressed="true"] { transform: scale(1.12); box-shadow: 0 0 0 3px #fff, 0 0 0 6px #16121f; }
+.mk-h { grid-column: 1 / -1; margin-top: 8px; font-size: 17px; font-weight: 700; }

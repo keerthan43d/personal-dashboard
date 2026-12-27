@@ -1,0 +1,34 @@
+/* The Stupa only. */
+.st-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 34px 20px; }
+.st-video { min-width: 0; display: flex; flex-direction: column; animation: kx-in .55s cubic-bezier(.34, 1.4, .64, 1) backwards; }
+.st-screen { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #1C1A26; border-radius: 28px !important; transition: border-radius .4s var(--spring), transform .4s var(--spring); }
+.st-screen :is(img, iframe) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; transition: transform .6s var(--spring); }
+.st-play { position: absolute; inset: 0; margin: auto; width: 72px; height: 72px; display: grid; place-items: center; background: #fff; color: #16121f; border-radius: 50% !important; transition: transform .4s var(--spring); }
+@media (hover: hover) {
+  .st-screen:not([data-playing="true"]):hover { transform: scale(1.025) rotate(-.7deg); }
+  .st-screen:hover img { transform: scale(1.07); }
+  .st-screen:hover .st-play { transform: scale(1.22); }
+}
+.st-video h3 { margin-top: 14px; font-size: 20px; line-height: 1.18; overflow-wrap: anywhere; }
+.st-video > p { margin-top: 5px; color: rgba(255, 255, 255, .82); white-space: pre-wrap; overflow-wrap: anywhere; }
+.st-foot { display: flex; align-items: center; gap: 2px; margin-top: auto; padding-top: 6px; font-size: 14px; color: rgba(255, 255, 255, .78); }
+.st-foot > :first-child { margin-right: auto; }
+.st-tags { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 14px; font-weight: 600; margin-top: 10px; }
+.st-tags span { display: inline-flex; align-items: center; gap: 6px; }
+.st-tags i { width: 11px; height: 11px; border-radius: 50% !important; box-shadow: 0 0 0 1px rgba(128, 122, 145, .6); }
+
+/* Thoughts float up one by one */
+.st-thoughts { columns: 2 360px; column-gap: 16px; }
+.st-thoughts .kx-card { break-inside: avoid; margin-bottom: 16px; padding: 28px; }
+.st-thoughts .kx-card > p { font-size: 21px; line-height: 1.38; font-weight: 600; }
+
+.st-taglist { display: grid; gap: 7px; grid-column: 1 / -1; }
+.st-taglist li { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 5px 8px 5px 16px; background: rgba(255, 255, 255, .7); border-radius: 26px !important; }
+.st-taglist li > i { flex: none; width: 20px; height: 20px; border-radius: 50% !important; box-shadow: 0 0 0 1px rgba(22, 18, 31, .35); }
+.st-taglist li > b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.st-new { grid-column: 1 / -1; display: grid; gap: 14px; }
+.st-colors { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.st-colors button { width: 38px; height: 38px; border-radius: 50% !important; box-shadow: 0 0 0 1px rgba(22, 18, 31, .3); transition: transform .25s var(--spring); }
+.st-colors button[aria-pressed="true"] { transform: scale(1.1); box-shadow: 0 0 0 3px #fff, 0 0 0 6px #16121f; }
+.st-colors label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; margin-left: 6px; }
+.st-colors input { width: 38px; height: 38px; padding: 0; background: none; cursor: pointer; }

@@ -1,0 +1,10 @@
+/* Settings only. */
+.se-text { margin-top: 12px; font-weight: 500; max-width: 74ch; }
+.se-acts { margin-top: auto; padding-top: 22px; }
+.se-habits { display: grid; gap: 6px; margin: 18px 0 14px; }
+.se-habits li { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 6px 12px 6px 10px; background: var(--panel); border-radius: 27px !important; font-weight: 700; }
+.se-habits li > b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.se-habits li[data-off="true"] > b { opacity: .72; font-weight: 500; }
+.se-habits small { font-size: 14px; font-weight: 600; }
+.se-add { display: flex; gap: 10px; align-items: end; margin-top: auto; }
+.se-add .vb-field { flex: 1; }

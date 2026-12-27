@@ -1,8 +1,13 @@
 "use client";
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Send, Loader2, ChevronDown } from "lucide-react";
+import Image from "next/image";
+import { AnimatePresence, motion, MotionConfig } from "framer-motion";
+import { ArrowUp, X } from "lucide-react";
+import { anek } from "@/components/kinetic/font";
+import { Dots } from "@/components/kinetic/layout";
 import { repo } from "@/lib/db";
 import { buildDataContext, type PuckDataContext } from "@/lib/puck/context-builder";
+import "./puck.css";
 
 const PUCK_IMG = "/puck.jpg";
 const MEMORY_KEY = "puck_memory_docs";
@@ -52,7 +57,7 @@ export function PuckWidget() {
   const [loading,     setLoading]     = useState(false);
   const [dataLoaded,  setDataLoaded]  = useState(false);
   const [imgError,    setImgError]    = useState(false);
-  const [pulse,       setPulse]       = useState(false);
+  const [dataFailed,  setDataFailed]  = useState(false);
 
   const dataCtxRef    = useRef<string>("");
   const memoryDocsRef = useRef<MemoryDoc[]>([]);
@@ -62,6 +67,7 @@ export function PuckWidget() {
   // Load all dashboard data once
   const loadData = useCallback(async () => {
     if (dataLoaded) return;
+    setDataFailed(false);
     try {
       const [
         entries, problems, movies, tvShows, books,
@@ -98,6 +104,7 @@ export function PuckWidget() {
       }
     } catch (err) {
       console.error("[Puck] failed to load data:", err);
+      setDataFailed(true);
     }
   }, [dataLoaded]);
 
@@ -133,19 +140,10 @@ export function PuckWidget() {
     setTimeout(() => inputRef.current?.focus(), 100);
   }
 
-  // Pulse button when not open (subtle attention)
-  useEffect(() => {
-    if (open) return;
-    const id = setInterval(() => {
-      setPulse(p => !p);
-    }, 4000);
-    return () => clearInterval(id);
-  }, [open]);
-
   // Auto-scroll to bottom
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, loading]);
 
   // Escape closes the panel
   useEffect(() => {
@@ -193,153 +191,47 @@ export function PuckWidget() {
     }
   }
 
+  const face = (
+    <span className="pk-face" aria-hidden>
+      {imgError ? "P" : <Image src={PUCK_IMG} alt="" width={96} height={96} onError={() => setImgError(true)} />}
+    </span>
+  );
+
   return (
-    <>
-      {/* Floating button */}
-      <button
-        onClick={open ? () => setOpen(false) : handleOpen}
-        aria-label="Open Puck chat"
-        className="fixed bottom-6 right-6 z-50 w-14 h-14 overflow-hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD600]"
-        style={{
-          boxShadow: pulse && !open
-            ? "0 0 0 2px rgba(255,214,0,0.4), 0 4px 20px rgba(0,0,0,0.5)"
-            : "0 0 0 2px rgba(255,214,0,0.7), 0 4px 20px rgba(0,0,0,0.5)",
-          transition: "box-shadow 1.5s ease",
-        }}
-      >
-        {imgError ? (
-          <div className="w-full h-full bg-[#1a1a1a] flex items-center justify-center text-[#FFD600] font-black text-xl">
-            P
-          </div>
-        ) : (
-          <img
-            src={PUCK_IMG}
-            alt="Puck"
-            className="w-full h-full object-cover"
-            onError={() => setImgError(true)}
-          />
-        )}
-      </button>
-
-      {/* Chat panel */}
-      {open && (
-        <div
-          className="fixed bottom-24 right-6 z-50 flex flex-col"
-          style={{
-            width:        "360px",
-            height:       "500px",
-            background:   "rgba(14,14,14,0.97)",
-            border:       "1px solid rgba(255,214,0,0.2)",
-            backdropFilter: "blur(20px)",
-            boxShadow:    "0 0 40px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,214,0,0.08)",
-          }}
-        >
-          {/* Header */}
-          <div
-            className="flex items-center gap-3 px-4 py-3 flex-shrink-0"
-            style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}
-          >
-            <div className="w-8 h-8 overflow-hidden flex-shrink-0" style={{ border: "1.5px solid rgba(255,214,0,0.5)" }}>
-              {imgError ? (
-                <div className="w-full h-full bg-[#1a1a1a] flex items-center justify-center text-[#FFD600] font-black text-sm">P</div>
-              ) : (
-                <img src={PUCK_IMG} alt="Puck" className="w-full h-full object-cover" onError={() => setImgError(true)} />
-              )}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="text-white font-black text-sm tracking-wide">PUCK</div>
-              <div className="text-[10px] text-white/50 tracking-widest uppercase">
-                {dataLoaded ? "Fully loaded — ask me anything" : "Loading your data…"}
-              </div>
-            </div>
-            <button
-              onClick={() => setOpen(false)}
-              className="text-white/50 hover:text-white/70 transition-colors cursor-pointer p-1"
-              aria-label="Close"
-            >
-              <ChevronDown className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Messages */}
-          <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3" style={{ scrollbarWidth: "thin", scrollbarColor: "rgba(255,255,255,0.1) transparent" }}>
-            {messages.map((msg, i) => (
-              <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-                {msg.role === "assistant" && (
-                  <div className="w-5 h-5 overflow-hidden flex-shrink-0 mr-2 mt-1">
-                    {imgError ? (
-                      <div className="w-full h-full bg-[#222] flex items-center justify-center text-[#FFD600] text-[9px] font-black">P</div>
-                    ) : (
-                      <img src={PUCK_IMG} alt="" className="w-full h-full object-cover" />
-                    )}
-                  </div>
-                )}
-                <div
-                  className="max-w-[78%] text-sm leading-relaxed"
-                  style={{
-                    padding:      "8px 12px",
-                    background:   msg.role === "user"
-                      ? "rgba(255,214,0,0.12)"
-                      : "rgba(255,255,255,0.05)",
-                    border: msg.role === "user"
-                      ? "1px solid rgba(255,214,0,0.2)"
-                      : "1px solid rgba(255,255,255,0.06)",
-                    color:        msg.role === "user" ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.75)",
-                  }}
-                >
-                  {msg.content}
+    <MotionConfig reducedMotion="user">
+      <div className={`pk ${anek.className}`}>
+        <AnimatePresence>
+          {open && (
+            <motion.section className="pk-panel" role="dialog" aria-label="Chat with Puck"
+              initial={{ opacity: 0, scale: 0.4, rotate: 8 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} exit={{ opacity: 0, scale: 0.5, transition: { duration: 0.16 } }}
+              transition={{ type: "spring", stiffness: 330, damping: 24 }}>
+              <header className="pk-head">
+                {face}
+                <div>
+                  <h2>Puck</h2>
+                  <p>{dataFailed ? "Couldn't read your data" : dataLoaded ? "Has read your dashboard" : "Reading your dashboard"}</p>
                 </div>
+                <button type="button" className="pk-x" onClick={() => setOpen(false)} aria-label="Close chat"><X size={20} aria-hidden /></button>
+              </header>
+              <div className="pk-log" role="log" aria-live="polite">
+                {messages.map((msg, i) => (
+                  <motion.div key={i} className="pk-msg" data-mine={msg.role === "user"}
+                    initial={{ opacity: 0, scale: 0.6, y: 24 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 340, damping: 22 }}>
+                    {msg.content}
+                  </motion.div>
+                ))}
+                {loading && <div className="pk-msg"><span className="kx-wait">Thinking <Dots /></span></div>}
+                <div ref={bottomRef} />
               </div>
-            ))}
-            {loading && (
-              <div className="flex justify-start">
-                <div className="w-5 h-5 overflow-hidden flex-shrink-0 mr-2 mt-1">
-                  {imgError ? (
-                    <div className="w-full h-full bg-[#222] flex items-center justify-center text-[#FFD600] text-[9px] font-black">P</div>
-                  ) : (
-                    <img src={PUCK_IMG} alt="" className="w-full h-full object-cover" />
-                  )}
-                </div>
-                <div className="flex items-center gap-1.5 px-3 py-2" style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.06)" }}>
-                  <span className="w-1.5 h-1.5 bg-[#FFD600]/60 animate-bounce" style={{ animationDelay: "0ms" }} />
-                  <span className="w-1.5 h-1.5 bg-[#FFD600]/60 animate-bounce" style={{ animationDelay: "150ms" }} />
-                  <span className="w-1.5 h-1.5 bg-[#FFD600]/60 animate-bounce" style={{ animationDelay: "300ms" }} />
-                </div>
-              </div>
-            )}
-            <div ref={bottomRef} />
-          </div>
-
-          {/* Input */}
-          <div
-            className="flex items-center gap-2 px-3 py-3 flex-shrink-0"
-            style={{ borderTop: "1px solid rgba(255,255,255,0.06)" }}
-          >
-            <input
-              ref={inputRef}
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              onKeyDown={e => e.key === "Enter" && !e.shiftKey && sendMessage()}
-              placeholder="Ask Puck anything…"
-              disabled={loading}
-              className="flex-1 bg-transparent text-sm text-white/80 placeholder:text-white/20 focus:outline-none disabled:opacity-50"
-              style={{ padding: "6px 2px" }}
-            />
-            <button
-              onClick={sendMessage}
-              disabled={loading || !input.trim()}
-              aria-label="Send"
-              className="flex-shrink-0 w-8 h-8 flex items-center justify-center cursor-pointer transition-all disabled:opacity-30 disabled:cursor-not-allowed hover:scale-110"
-              style={{ background: "rgba(255,214,0,0.9)" }}
-            >
-              {loading
-                ? <Loader2 className="w-3.5 h-3.5 text-black animate-spin" />
-                : <Send className="w-3.5 h-3.5 text-black" />
-              }
-            </button>
-          </div>
-        </div>
-      )}
-    </>
+              <form className="pk-form" onSubmit={(e) => { e.preventDefault(); sendMessage(); }}>
+                <input ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} aria-label="Message for Puck" placeholder="Ask Puck anything" />
+                <button type="submit" disabled={loading || !input.trim()} aria-label="Send"><ArrowUp size={22} strokeWidth={2.6} aria-hidden /></button>
+              </form>
+            </motion.section>
+          )}
+        </AnimatePresence>
+        <button type="button" className="pk-open" onClick={open ? () => setOpen(false) : handleOpen} aria-label="Chat with Puck" aria-expanded={open}>{face}</button>
+      </div>
+    </MotionConfig>
   );
 }

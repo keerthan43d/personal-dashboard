@@ -22,8 +22,9 @@ export const useMovies = create<MovieStore>((set) => ({
 
     // Retroactive: a rated movie counts as watched — fix legacy watchlist entries
     // (e.g. movies rated before auto-watched shipped). Runs once; after fixing,
-    // nothing matches so no further writes happen.
-    const toFix = movies.filter((m) => (m.rating ?? 0) > 0 && m.status === "watchlist");
+    // nothing matches so no further writes happen. A film with a watched date was
+    // moved back to the watchlist on purpose, so it stays there.
+    const toFix = movies.filter((m) => (m.rating ?? 0) > 0 && m.status === "watchlist" && !m.watchedAt);
     if (toFix.length) {
       await Promise.all(toFix.map((m) => repo.updateMovie(m.id, { status: "watched" })));
       const fixed = new Set(toFix.map((m) => m.id));

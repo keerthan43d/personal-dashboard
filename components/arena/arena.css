@@ -1,0 +1,14 @@
+/* LLM Arena only. */
+.ar-pick { height: 48px; max-width: 260px; min-width: 0; padding: 0 14px; display: inline-flex; align-items: center; gap: 9px; font-weight: 700 !important; border-radius: 24px !important; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .4); transition: transform .25s var(--spring); }
+.ar-pick:hover { transform: translateY(-3px); }
+.ar-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ar-pick :is(i, svg) { flex: none; }
+.ar-pick i { width: 14px; height: 14px; border-radius: 50% !important; }
+.ar-models { display: grid; gap: 7px; }
+.ar-models li { display: flex; align-items: center; gap: 6px; padding-right: 8px; background: rgba(255, 255, 255, .7); border-radius: 28px !important; }
+.ar-models li > button:first-child { flex: 1; min-width: 0; min-height: 58px; padding: 8px 8px 8px 12px; display: flex; align-items: center; gap: 12px; text-align: left; border-radius: 28px !important; }
+.ar-models i { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50% !important; }
+.ar-models span { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.ar-models :is(b, small) { display: block; }
+.ar-models small { font-size: 14px; font-weight: 500; }
+@media (max-width: 640px) { .ar-pick { max-width: 210px; } .ch-box .ar-pick { margin-right: auto; } }

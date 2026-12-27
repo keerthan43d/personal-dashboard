@@ -73,13 +73,16 @@ type State = {
   removeArchive: (id: string) => Promise<void>;
 };
 
+// One load at a time: a second one during a month rollover would archive the month twice.
+let loading: Promise<void> | null = null;
+
 export const useExpensesStore = create<State>()((set, get) => ({
   balance: null,
   expenses: [],
   archives: [],
   loaded: false,
 
-  load: async () => {
+  load: () => (loading ??= (async () => {
     try {
       const [balance, expenses] = await Promise.all([
         getMoneyBalance(),
@@ -115,8 +118,10 @@ export const useExpensesStore = create<State>()((set, get) => ({
     } catch (e) {
       console.error("[Expenses] load error:", e);
       set({ loaded: true });
+    } finally {
+      loading = null;
     }
-  },
+  })()),
 
   addExpense: async (input) => {
     const balance = get().balance;

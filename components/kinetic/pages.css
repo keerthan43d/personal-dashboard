@@ -1,0 +1,94 @@
+/* Furniture for the kinetic tabs. The core look lives in kinetic.css. */
+.kx-hero { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 18px; padding: 40px 0 28px; }
+.kx-hero > div:first-child { min-width: 0; max-width: 100%; }
+.kx-hero h1 { font-family: inherit !important; letter-spacing: -.03em !important; font-size: clamp(46px, 10.4cqw, 128px); font-weight: 800 !important; line-height: 1; display: flex; flex-wrap: wrap; gap: 0 .2em; }
+.kx-hero h1 > span:last-child { font-stretch: 84%; transition: font-stretch .6s var(--spring); }
+.kx-hero h1:hover > span:last-child { font-stretch: 104%; }
+.kx-hero p { font-size: 19px; margin-top: 10px; }
+.kx-go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.kx-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin: 38px 0 20px; }
+.kx-bar .vb-h { margin: 0; }
+.kx-bar .vb-search { width: 280px; }
+.kx-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 16px 0 10px; font-weight: 600; }
+.kx-back svg { transition: transform .3s var(--spring); }
+.kx-back:hover svg { transform: translateX(-6px); }
+.vb-empty .vb-btn { margin-top: 14px; }
+.kx-prose { display: grid; gap: 10px; }
+.kx-prose ul { display: grid; gap: 4px; font-weight: 700; }
+.kx-clip { overflow-wrap: anywhere; }
+
+.kx-wait { display: inline-flex; align-items: baseline; gap: 8px; }
+.kx-dots { display: inline-flex; gap: 4px; }
+.kx-dots i { width: 7px; height: 7px; background: currentColor; border-radius: 50% !important; animation: kx-hop .9s ease-in-out infinite; }
+.kx-dots i:nth-child(2) { animation-delay: .12s; }
+.kx-dots i:nth-child(3) { animation-delay: .24s; }
+@keyframes kx-hop { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-7px); } }
+
+/* Banner for one thing */
+.kx-who { position: relative; color: #16121f; padding: 32px; border-radius: 36px !important; font-weight: 500; overflow-wrap: anywhere; }
+.kx-who h1 { font-family: inherit !important; letter-spacing: -.02em !important; font-size: clamp(38px, 7.6cqw, 92px); font-weight: 800 !important; line-height: 1; margin: 8px 0 12px; animation: kx-stretch .8s var(--spring) both; }
+@keyframes kx-stretch { from { font-stretch: 75%; } to { font-stretch: 104%; } }
+.kx-who > p { max-width: 70ch; white-space: pre-wrap; margin-bottom: 6px; }
+.kx-who p a { text-decoration: underline; text-underline-offset: 3px; }
+.kx-facts { display: flex; flex-wrap: wrap; gap: 14px 40px; margin: 22px 0; }
+.kx-facts :is(.vb-roll, b) { display: flex; font-size: 38px; font-weight: 800; line-height: 1.05; }
+
+/* Labels */
+.kx-badge { display: inline-flex; align-items: center; gap: 6px; padding: 1px 12px; font-size: 15px; font-weight: 700; color: #16121f; background: #fff; border-radius: 13px !important; white-space: nowrap; }
+.kx-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-weight: 600; }
+
+/* Dark rows */
+.kx-rows { display: grid; gap: 7px; }
+.kx-rows > li { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 10px 16px; background: #1C1A26; border-radius: 34px !important; transition: background .15s; }
+.kx-rows > li:has(> a:hover) { background: #2C2938; }
+.kx-rows > li > a:first-child { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0; }
+.kx-dot { flex: none; width: 42px; height: 42px; display: grid; place-items: center; color: #16121f; font-size: 19px; font-weight: 800; border-radius: 50% !important; }
+.kx-name { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.kx-name b { display: block; font-size: 17px; font-weight: 700; }
+.kx-name small { display: block; font-size: 14px; font-weight: 500; color: rgba(255, 255, 255, .75); }
+
+/* Paper cards */
+.kx-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px; align-items: start; }
+.kx-card { position: relative; min-width: 0; color: #16121f; background: #E9E6F0; padding: 22px; border-radius: 28px !important; display: flex; flex-direction: column; gap: 10px; overflow-wrap: anywhere; animation: kx-in .55s cubic-bezier(.34, 1.4, .64, 1) backwards; transition: transform .3s var(--spring); }
+@keyframes kx-in { from { opacity: 0; transform: translateY(50px) rotate(2deg) scale(.92); } }
+.kx-card h3 { font-size: 21px; line-height: 1.15; }
+.kx-card > p { white-space: pre-wrap; font-weight: 500; }
+.kx-card > footer { display: flex; align-items: center; gap: 4px; margin-top: auto; }
+.kx-card > footer > :first-child { margin-right: auto; }
+.kx-card small { font-size: 14px; font-weight: 600; }
+.kx-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.kx-tags span { padding: 1px 10px; font-size: 14px; font-weight: 600; background: rgba(255, 255, 255, .7); border-radius: 11px !important; }
+
+/* Filter toggles */
+.kx-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.kx-chips button { min-height: 38px; padding: 0 15px; display: inline-flex; align-items: center; gap: 8px; background: #1C1A26; font-size: 15px !important; font-weight: 700 !important; border-radius: 19px !important; transition: background .15s, transform .25s var(--spring); }
+.kx-chips button:hover { background: #2C2938; }
+.kx-chips button:active { transform: scale(.92); }
+.kx-chips button[aria-pressed="true"] { background: #fff; color: #16121f !important; }
+.kx-chips i { width: 12px; height: 12px; border-radius: 50% !important; box-shadow: 0 0 0 1px rgba(128, 122, 145, .6); }
+.kx-pick { height: 44px; padding: 0 16px; background: #1C1A26; color: #fff; font-weight: 600; border-radius: 22px !important; max-width: 100%; color-scheme: dark; }
+
+/* Tags in a sheet */
+.kx-tag-input { width: 100%; height: 48px; margin-top: 4px; padding: 0 14px; background: #fff; color: #16121f; font-weight: 500; border: 2px solid transparent; border-radius: 14px !important; }
+.kx-tag-input:focus { border-color: #16121f; }
+.vb-field > label > span { font-size: 14px; font-weight: 600; }
+.kx-taglist { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.kx-taglist button { min-height: 34px; padding: 0 12px; display: inline-flex; align-items: center; gap: 5px; font-size: 14px !important; font-weight: 600 !important; background: rgba(255, 255, 255, .6); border-radius: 17px !important; }
+.kx-taglist button:hover { background: #fff; }
+.kx-taglist button[data-on="true"] { background: #16121f; color: #fff !important; }
+
+@media (hover: hover) { .kx-card:hover { transform: translateY(-4px); } }
+@container (max-width: 640px) {
+  .kx-hero h1 { font-size: 52px; }
+  .kx-hero h1:hover > span:last-child { font-stretch: 84%; }
+  .kx-bar .vb-search, .kx-bar > .kx-pick { width: 100%; }
+  .kx-who { padding: 24px 18px; }
+  .kx-rows > li { flex-wrap: wrap; border-radius: 28px !important; }
+  .kx-card { padding: 18px 16px; }
+}
+@layer base {
+  :is(.kx-who, .kx-card) *:focus-visible { outline-color: #16121f !important; }
+  .kx-tag-input:focus-visible { outline: none !important; }
+}
+.kx-textlink { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700 !important; text-decoration: underline; text-underline-offset: 4px; }
+.vb-tile .vb-empty { color: var(--ink); font-weight: 600; } .vb-tile .vb-empty .vb-btn-light { background: var(--ink); color: #fff !important; }

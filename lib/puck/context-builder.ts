@@ -87,7 +87,7 @@ export function buildDataContext(ctx: PuckDataContext): string {
   }
 
   // Work
-  const activeClients = ctx.clients.filter(c => c.status === "active");
+  const activeClients = ctx.clients.filter(c => c.status !== "archived");
   if (activeClients.length) {
     lines.push("\nWORK:");
     lines.push(`  Active clients: ${activeClients.map(c => c.name).join(", ")}`);

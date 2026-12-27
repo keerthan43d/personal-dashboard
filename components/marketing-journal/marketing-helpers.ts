@@ -1,41 +1,42 @@
 "use client";
+import { HUES, type Hue } from "@/components/kinetic/hues";
 import {
   DEFAULT_SERVICE_TYPES, DEFAULT_TAGS,
   type MktClient, type MktService, type MktCampaign, type MktLearning,
   type ClientStatus, type ServiceStatus, type CampaignStatus, type Verdict,
 } from "@/lib/db/marketing-repository";
 
-// ─── Palette (reuses the app's yellow / green / red / blue) ───────
-export const ACCENT = "#FFD600";
-
-export const CLIENT_STATUS: Record<ClientStatus, { label: string; color: string }> = {
-  active: { label: "Active", color: "#6BD98A" },
-  paused: { label: "Paused", color: "#FFD600" },
-  past:   { label: "Past",   color: "#8A8A8A" },
+// ─── Labels and tile colours ──────────────────────────────────────
+export const CLIENT_STATUS: Record<ClientStatus, string> = { active: "Active", paused: "Paused", past: "Past" };
+export const SERVICE_STATUS: Record<ServiceStatus, string> = { active: "Active", paused: "Paused", finished: "Finished" };
+export const CAMPAIGN_STATUS: Record<CampaignStatus, { label: string; hue: Hue }> = {
+  planning: { label: "Planning", hue: HUES.sky },
+  running: { label: "Running", hue: HUES.violet },
+  finished: { label: "Finished", hue: HUES.stone },
 };
-
-export const SERVICE_STATUS: Record<ServiceStatus, { label: string; color: string }> = {
-  active:   { label: "Active",   color: "#6BD98A" },
-  paused:   { label: "Paused",   color: "#FFD600" },
-  finished: { label: "Finished", color: "#8A8A8A" },
+export const VERDICT: Record<Verdict, { label: string; hue: Hue }> = {
+  worked: { label: "Worked", hue: HUES.green },
+  mixed: { label: "Mixed", hue: HUES.marigold },
+  didnt: { label: "Didn't work", hue: HUES.coral },
 };
-
-export const CAMPAIGN_STATUS: Record<CampaignStatus, { label: string; color: string }> = {
-  planning: { label: "Planning", color: "#4F9DFF" },
-  running:  { label: "Running",  color: "#6BD98A" },
-  finished: { label: "Finished", color: "#8A8A8A" },
-};
-
-export const VERDICT: Record<Verdict, { label: string; color: string }> = {
-  worked: { label: "Worked",       color: "#6BD98A" },
-  mixed:  { label: "Mixed",        color: "#FFD600" },
-  didnt:  { label: "Didn't work",  color: "#E60012" },
-};
-
 export const LEARNING_TYPE = {
-  worked: { label: "What worked", color: "#6BD98A" },
-  didnt:  { label: "What didn't", color: "#E60012" },
+  worked: { label: "What worked", hue: HUES.green },
+  didnt: { label: "What didn't", hue: HUES.coral },
 } as const;
+
+/** A campaign wears its verdict once it has one, its status until then. */
+export const campaignLook = (c: MktCampaign) => (c.verdict ? VERDICT[c.verdict] : CAMPAIGN_STATUS[c.status]);
+
+export const optionsOf = (labels: Record<string, string | { label: string }>) =>
+  Object.entries(labels).map(([value, l]) => ({ value, label: typeof l === "string" ? l : l.label }));
+
+/** The client's own colour, lightened so dark text stays readable on it. */
+export function hueOfClient(color: string | null): Hue {
+  const c = color ?? "#FFD600";
+  return { color: `color-mix(in srgb, ${c} 76%, #fff)`, pale: `color-mix(in srgb, ${c} 26%, #fff)` };
+}
+
+export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;
 
 // ─── Money — INR, no decimals, graceful on null ───────────────────
 export function money(n: number | null | undefined): string | null {

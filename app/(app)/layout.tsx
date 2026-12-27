@@ -8,7 +8,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <AuthGate>
       <AppProvider>
-        <SidebarProvider defaultOpen={true}>
+        <SidebarProvider defaultOpen={true} style={{ "--sidebar-width-icon": "4.5rem" } as React.CSSProperties}>
           <div className="flex h-screen w-full overflow-hidden bg-background">
             <SidebarNav />
             <main className="flex-1 flex flex-col min-w-0 overflow-hidden">

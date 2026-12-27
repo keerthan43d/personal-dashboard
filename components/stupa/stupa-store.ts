@@ -22,6 +22,7 @@ type State = {
   thoughts: StupaThought[];
   activeTags: string[];
   loaded: boolean;
+  failed: boolean;
 
   load: () => Promise<void>;
   addTag: (name: string, color: string) => Promise<void>;
@@ -41,8 +42,10 @@ export const useStupaStore = create<State>()((set) => ({
   thoughts: [],
   activeTags: [],
   loaded: false,
+  failed: false,
 
   load: async () => {
+    set({ failed: false });
     try {
       const [tags, videos, thoughts] = await Promise.all([
         listStupaTags(),
@@ -52,7 +55,7 @@ export const useStupaStore = create<State>()((set) => ({
       set({ tags, videos, thoughts, loaded: true });
     } catch (e) {
       console.error("[Stupa] load error — migration may not have run yet:", e);
-      set({ loaded: true });
+      set({ failed: true });
     }
   },
 

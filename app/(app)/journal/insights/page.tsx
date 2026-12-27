@@ -1,142 +1,66 @@
 "use client";
-import { useEffect, useState, useMemo } from "react";
-import { motion } from "framer-motion";
-import { subDays, format, parseISO, eachDayOfInterval } from "date-fns";
-
-import { Topbar }    from "@/components/layout/topbar";
-import { PageShell } from "@/components/shared/page-shell";
-import { MoodChart } from "@/components/journal/mood-chart";
+import { useEffect, useState } from "react";
+import { format, parseISO, subDays } from "date-fns";
 import { AiSection } from "@/components/journal/ai-section";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-
+import { MoodChart, MoodKey } from "@/components/journal/mood-chart";
+import { HUES } from "@/components/kinetic/hues";
+import { Back, Hero, Loading, type LoadState } from "@/components/kinetic/layout";
+import { KineticPage, useToday } from "@/components/kinetic/page";
+import { Pills, Rolling, Tile, TileHead } from "@/components/kinetic/parts";
 import { useJournal } from "@/lib/hooks/use-journal";
-import { cn } from "@/lib/utils";
+import "@/components/journal/insights.css";
 
-type Range = 30 | 90 | 365;
+type Range = "30" | "90" | "365";
 
 export default function InsightsPage() {
+  const today = useToday();
   const { entries, problems, habits, loadEntries, loadProblems, loadHabits } = useJournal();
-  const [range, setRange] = useState<Range>(30);
+  const [state, setState] = useState<LoadState>("loading");
+  const [range, setRange] = useState<Range>("30");
 
   useEffect(() => {
-    loadEntries({ since: format(subDays(new Date(), 365), "yyyy-MM-dd") });
-    loadProblems();
-    loadHabits();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    if (state !== "loading") return;
+    Promise.all([loadEntries({ since: format(subDays(new Date(), 365), "yyyy-MM-dd") }), loadProblems(), loadHabits()])
+      .then(() => setState("ready"), (e) => { console.error("[Insights] load error:", e); setState("failed"); });
+  }, [state, loadEntries, loadProblems, loadHabits]);
 
-  // Habit heatmap — last 30 days per active habit
-  const activeHabits = habits.filter((h) => h.active);
-
-  const heatmapDays = useMemo(() => {
-    const since = subDays(new Date(), 29);
-    return eachDayOfInterval({ start: since, end: new Date() });
-  }, []);
-
-  const entryMap = useMemo(
-    () => new Map(entries.map((e) => [e.date, e])),
-    [entries]
-  );
+  const days = Array.from({ length: 30 }, (_, i) => format(subDays(parseISO(today), 29 - i), "yyyy-MM-dd"));
+  const byDate = new Map(entries.map((e) => [e.date, e]));
+  const active = habits.filter((h) => h.active).map((h) => ({ ...h, done: days.filter((d) => byDate.get(d)?.habits?.[h.name]).length }));
+  const written = days.filter((d) => byDate.has(d)).length;
+  const kept = active.length ? active.reduce((s, h) => s + h.done, 0) / (active.length * 30) : 0;
 
   return (
-    <>
-      <Topbar title="Insights" subtitle="Mood, energy, habits" />
-
-      <PageShell>
-        <div className="max-w-3xl space-y-6">
-
-          {/* Range toggle */}
-          <Tabs value={String(range)} onValueChange={(v) => setRange(Number(v) as Range)}>
-            <TabsList className="bg-white/[0.03] border border-white/8">
-              {([30, 90, 365] as Range[]).map((r) => (
-                <TabsTrigger
-                  key={r}
-                  value={String(r)}
-                  className="text-[10px] font-black tracking-[0.08em] uppercase data-[state=active]:bg-[#FFD600] data-[state=active]:text-black"
-                >
-                  {r}d
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-
-          {/* Mood & Energy chart */}
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-            className="border border-white/8 bg-[#080808] p-4"
-          >
-            <p className="text-[10px] font-black tracking-[0.12em] uppercase text-white/55 mb-4">
-              Mood & Energy
-            </p>
-            <MoodChart entries={entries} days={range} />
-            <div className="flex gap-4 mt-3">
-              <div className="flex items-center gap-1.5">
-                <span className="w-6 h-px bg-[#FFD600]" />
-                <span className="text-[9px] font-black tracking-[0.08em] uppercase text-white/50">Mood</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-6 h-px bg-white/30 border-dashed border-t" style={{ borderTopStyle: "dashed" }} />
-                <span className="text-[9px] font-black tracking-[0.08em] uppercase text-white/50">Energy</span>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Habit heatmap */}
-          {activeHabits.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1, duration: 0.3 }}
-              className="border border-white/8 bg-[#080808] p-4"
-            >
-              <p className="text-[10px] font-black tracking-[0.12em] uppercase text-white/55 mb-4">
-                Habit Streak — Last 30 Days
-              </p>
-              <div className="space-y-2 overflow-x-auto">
-                {activeHabits.map((habit) => (
-                  <div key={habit.id} className="flex items-center gap-3">
-                    <span className="text-[10px] font-black tracking-[0.08em] uppercase text-white/40 w-32 flex-shrink-0 truncate">
-                      {habit.name}
-                    </span>
-                    <div className="flex gap-0.5">
-                      {heatmapDays.map((day) => {
-                        const ds    = format(day, "yyyy-MM-dd");
-                        const entry = entryMap.get(ds);
-                        const done  = entry?.habits?.[habit.name] ?? false;
-                        return (
-                          <div
-                            key={ds}
-                            title={`${ds}: ${done ? "done" : "skipped"}`}
-                            className={cn(
-                              "w-4 h-4 flex-shrink-0",
-                              done ? "bg-[#FFD600]/70" : "bg-white/6"
-                            )}
-                          />
-                        );
-                      })}
+    <KineticPage title="Journal" subtitle="Insights">
+      <Back href="/journal">Journal</Back>
+      <Hero sub="out of the last 30"><Rolling text={String(written)} /> <span>{written === 1 ? "day logged" : "days logged"}</span></Hero>
+      <Loading state={state} what="your insights" onRetry={() => setState("loading")} />
+      {state === "ready" && (
+        <div className="vb-grid">
+          <Tile wide hue={HUES.marigold} level={written / 30} label="Mood and energy">
+            <TileHead title="Mood and energy"><Pills ink label="Time" value={range} onChange={setRange} options={[{ value: "30", label: "30 days" }, { value: "90", label: "90 days" }, { value: "365", label: "1 year" }]} /></TileHead>
+            <div style={{ marginTop: 14 }}><MoodKey /></div>
+            <MoodChart entries={entries} days={Number(range)} today={today} />
+          </Tile>
+          {active.length > 0 && (
+            <Tile wide hue={HUES.green} level={kept} label="Habits, last 30 days">
+              <TileHead title="Habits"><p>last 30 days</p></TileHead>
+              <ul className="in-habits">
+                {active.map((h) => (
+                  <li key={h.id}>
+                    <b>{h.name}</b>
+                    <div className="in-days" role="img" aria-label={`${h.name}: ${h.done} of 30 days`}>
+                      {days.map((d, i) => { const done = !!byDate.get(d)?.habits?.[h.name]; return <i key={d} data-done={done} title={`${format(parseISO(d), "d MMM")}: ${done ? "done" : "not done"}`} style={{ animationDelay: `${i * 12}ms` }} />; })}
                     </div>
-                  </div>
+                    <span>{h.done} {h.done === 1 ? "day" : "days"}</span>
+                  </li>
                 ))}
-              </div>
-            </motion.div>
+              </ul>
+            </Tile>
           )}
-
-          {/* AI section */}
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2, duration: 0.3 }}
-            className="border border-white/8 bg-[#080808] p-4"
-          >
-            <p className="text-[10px] font-black tracking-[0.12em] uppercase text-white/55 mb-4">
-              AI Reflection
-            </p>
-            <AiSection entries={entries} problems={problems} />
-          </motion.div>
-
+          <AiSection entries={entries} problems={problems} />
         </div>
-      </PageShell>
-    </>
+      )}
+    </KineticPage>
   );
 }

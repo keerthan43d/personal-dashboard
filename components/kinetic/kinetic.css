@@ -1,0 +1,189 @@
+/* The kinetic look: black page, pale tiles that fill with liquid, stretchy type.
+   Started on the Vision Board and shared by every tab in that style.
+   The app-wide "* { border-radius: 0 !important }" is why the radii need !important. */
+.vb, .vb-sheet, .vb-hit {
+  --ink: #16121f;
+  --ink-soft: rgba(22, 18, 31, .78);
+  --panel: rgba(255, 255, 255, .62);
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.vb {
+  flex: 1;
+  position: relative;
+  overflow: hidden auto;
+  background: #000;
+  color: #fff;
+}
+.vb-page { max-width: 1240px; margin: 0 auto; padding: 0 24px 120px; container-type: inline-size; }
+:is(.vb, .vb-sheet) :is(h2, h3) { font-family: inherit; letter-spacing: -.01em; font-weight: 800; }
+:is(.vb, .vb-sheet) button { font: inherit; color: inherit; cursor: pointer; }
+:is(.vb, .vb-sheet) button:disabled { cursor: not-allowed; }
+.vb-h { font-size: 34px; line-height: 1.1; margin: 72px 0 20px; font-stretch: 110%; }
+
+/* Rolling digits */
+.vb-roll { display: inline-flex; white-space: pre; }
+.vb-digit { display: inline-block; height: 1em; overflow: clip; line-height: 1; }
+.vb-digit > span { display: block; transition: transform .9s cubic-bezier(.3, 1.35, .5, 1); }
+.vb-digit > span > span { display: block; height: 1em; line-height: 1; text-align: center; }
+.vb-roll > span:not(.vb-digit) { line-height: 1; }
+
+/* Tiles */
+.vb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px; }
+/* clip, not hidden: focusing a field must never scroll the tile towards its wide wave */
+.vb-tile { position: relative; overflow: clip; color: var(--ink); border-radius: 32px !important; isolation: isolate; min-width: 0; }
+.vb-wide { grid-column: 1 / -1; }
+.vb-tile-in { position: relative; padding: 26px; display: flex; flex-direction: column; height: 100%; }
+.vb-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.vb-head h2 { font-size: 27px; line-height: 1.1; font-stretch: 100%; transition: font-stretch .45s var(--spring); }
+.vb-tile:hover .vb-head h2, .vb-tile:focus-within .vb-head h2 { font-stretch: 125%; }
+.vb-head p { font-weight: 600; }
+.vb-big { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 4px 14px; margin-top: 18px; font-size: clamp(46px, 6.2cqw, 74px); font-weight: 800; font-stretch: 90%; line-height: 1; letter-spacing: -.02em; }
+.vb-big em { font-style: normal; font-size: 20px; line-height: 1.3; letter-spacing: 0; font-weight: 700; font-stretch: 100%; }
+.vb-pace { margin: 8px 0 20px; font-weight: 500; min-height: 1.4em; }
+.vb-stat { display: grid; font-size: 14px; line-height: 1.3; }
+.vb-stat strong { font-size: 24px; line-height: 1.15; font-weight: 800; }
+
+/* Liquid */
+.vb-liquid { position: absolute; inset: 0; z-index: 0; pointer-events: none; will-change: transform; }
+.vb-body { position: absolute; inset: 0 0 -30%; background: currentColor; }
+.vb-crest { position: absolute; left: 0; right: 0; bottom: 100%; height: 26px; transform-origin: bottom; margin-bottom: -1px; }
+.vb-wave { position: absolute; bottom: 0; left: 0; width: 200%; height: 100%; fill: currentColor; animation: vb-drift 7s linear infinite; }
+.vb-wave-back { opacity: .45; bottom: 5px; animation-duration: 11s; animation-direction: reverse; }
+@keyframes vb-drift { to { transform: translateX(-50%); } }
+.vb-bubble { position: absolute; bottom: 20%; width: 12px; height: 12px; border: 2px solid rgba(255, 255, 255, .7); border-radius: 50% !important; animation: vb-rise linear infinite; }
+.vb-bubble:nth-child(even) { width: 7px; height: 7px; }
+@keyframes vb-rise {
+  0% { transform: translate(0, 0) scale(.4); opacity: 0; }
+  15% { opacity: 1; }
+  50% { transform: translate(10px, -180px) scale(1); }
+  85% { opacity: 1; }
+  100% { transform: translate(-6px, -380px) scale(1.2); opacity: 0; }
+}
+
+/* Entry form */
+.vb-form { background: var(--panel); border-radius: 22px !important; padding: 16px; display: grid; gap: 14px; min-width: 0; }
+.vb-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.vb-field { display: grid; gap: 4px; min-width: 0; }
+.vb-field > label, .vb-field > span { font-size: 14px; font-weight: 600; }
+.vb-num, .vb-field > :is(textarea, input, select) {
+  background: #fff; border: 2px solid transparent; border-radius: 14px !important; color: var(--ink);
+  transition: border-color .15s, transform .3s var(--spring);
+}
+.vb-num { display: flex; align-items: center; gap: 6px; padding: 0 14px; font-size: 22px; font-weight: 700; }
+.vb-num span { font-size: 16px; font-weight: 600; color: var(--ink-soft); }
+.vb-num input { flex: 1; width: 100%; min-width: 0; height: 48px; background: none; color: inherit; }
+.vb-num:focus-within, .vb-field > :is(textarea, input, select):focus { border-color: var(--ink); transform: scale(1.015); }
+.vb-field > textarea { padding: 11px 14px; resize: none; field-sizing: content; min-height: 70px; max-height: 220px; font-weight: 500; }
+.vb-field > :is(input, select) { width: 100%; min-width: 0; height: 48px; padding: 0 14px; font-weight: 500; }
+:is(.vb, .vb-sheet) ::placeholder { color: rgba(22, 18, 31, .6); }
+.vb-chips { display: flex; gap: 6px; margin-top: 8px; }
+.vb-form > .vb-chips { margin-top: -6px; }
+.vb-chip { position: relative; flex: 1; height: 38px; background: var(--ink); color: #fff !important; font-size: 15px !important; font-weight: 700 !important; border-radius: 19px !important; transition: transform .25s var(--spring); }
+.vb-chip:hover { transform: translateY(-3px); }
+.vb-chip:active { transform: scale(.88); transition-duration: .06s; }
+.vb-float { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink); font-weight: 800; pointer-events: none; }
+
+/* Pill tabs */
+.vb-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.vb-tabs button { position: relative; height: 44px; padding: 0 20px; font-weight: 700; border-radius: 22px !important; }
+.vb-tabs button > span:last-child { position: relative; }
+.vb-tabs button[aria-pressed="true"] { color: var(--ink); }
+.vb-tabs button[aria-pressed="false"]:hover { background: #2C2938; }
+.vb-tab-pill { position: absolute; inset: 0; border-radius: 22px !important; }
+
+.vb-empty { margin-top: 18px; color: rgba(255, 255, 255, .72); max-width: 60ch; }
+
+/* Overlays (siblings of .vb) */
+.vb-bursts { position: fixed; inset: 0; z-index: 70; width: 100vw; height: 100vh; pointer-events: none; }
+.vb-hit { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 18px; text-align: center; color: #16121f; cursor: pointer; padding: 24px; }
+.vb-hit-num { font-size: clamp(56px, 14vw, 210px); line-height: .95; font-weight: 800; letter-spacing: -.03em; }
+.vb-hit-name { font-size: clamp(20px, 2.6vw, 36px); font-weight: 700; }
+
+/* Pills on pale tiles */
+.vb-tabs button > span:last-child { display: inline-flex; align-items: center; gap: 8px; }
+.vb-tabs small { font-size: 13px; font-weight: 700; opacity: .75; }
+.vb-tabs button:disabled { opacity: .45; }
+.vb-tabs-ink { background: var(--panel); padding: 4px; border-radius: 26px !important; width: fit-content; max-width: 100%; }
+.vb-tabs-ink button { padding: 0 16px; height: 40px; }
+.vb-tabs-ink .vb-tab-pill { background: var(--ink); }
+.vb-tabs-ink button[aria-pressed="true"] { color: #fff; }
+.vb-tabs-ink button[aria-pressed="false"]:not(:disabled):hover { background: rgba(22, 18, 31, .1); }
+
+/* Buttons */
+.vb-btn { min-height: 48px; padding: 0 24px; background: var(--ink); color: #fff !important; font-weight: 700 !important; border-radius: 24px !important; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: transform .25s var(--spring), font-stretch .35s var(--spring), opacity .2s; }
+.vb-btn:not(:disabled):hover { transform: translateY(-3px); font-stretch: 112%; }
+.vb-btn:not(:disabled):active { transform: scale(.94); transition-duration: .06s; }
+.vb-btn:disabled { opacity: .35; }
+.vb-btn-quiet { background: transparent; color: inherit !important; box-shadow: inset 0 0 0 2px currentColor; }
+.vb-btn-light { background: #fff; color: var(--ink) !important; }
+.vb-round { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50% !important; transition: transform .25s var(--spring), background .15s; }
+.vb-round:not(:disabled):hover { transform: scale(1.12); background: rgba(128, 122, 145, .28); }
+.vb-round:disabled { opacity: .3; }
+.vb-bin { flex: none; height: 36px; min-width: 36px; padding: 0 9px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px !important; font-weight: 700 !important; border-radius: 18px !important; opacity: .6; transition: opacity .15s, background .15s; }
+.vb-bin:hover, .vb-bin:focus-visible, .vb-bin[data-armed="true"] { opacity: 1; }
+.vb-bin[data-armed="true"] { background: #FF6B4F; color: var(--ink) !important; }
+.vb-tick { flex: none; width: 34px; height: 34px; display: grid; place-items: center; background: #fff; border: 2px solid rgba(22, 18, 31, .5); border-radius: 50% !important; transition: transform .25s var(--spring), background .15s; }
+.vb-tick:not(:disabled):hover { transform: scale(1.15); border-color: var(--ink); }
+.vb-tick:active { transform: scale(.85); }
+.vb-tick svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.vb-tick path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .3s ease-out .05s; }
+.vb-tick[aria-checked="true"] { background: var(--ink); border-color: var(--ink); }
+.vb-tick[aria-checked="true"] path { stroke-dashoffset: 0; }
+.vb-line { display: flex; align-items: center; gap: 12px; }
+.vb-search { height: 44px; padding: 0 18px; background: #1C1A26; color: #fff; border-radius: 22px !important; min-width: 0; width: 240px; }
+.vb-search::placeholder { color: rgba(255, 255, 255, .7) !important; }
+
+/* Stars */
+.vb-stars { display: inline-flex; flex-wrap: wrap; }
+.vb-stars button { padding: 3px 1px; transition: transform .25s var(--spring); }
+.vb-stars button:hover { transform: scale(1.3) rotate(-10deg); }
+.vb-stars svg { stroke: currentColor; stroke-width: 2; fill: transparent; transition: fill .15s; }
+.vb-stars svg[data-on="true"] { fill: currentColor; }
+
+/* Sheet */
+.vb-scrim { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .74); }
+.vb-scrim[data-state="open"] { animation: vb-fade .2s; }
+.vb-scrim[data-state="closed"] { animation: vb-fade .2s reverse forwards; }
+@keyframes vb-fade { from { opacity: 0; } }
+.vb-sheet { position: fixed; z-index: 51; left: 50%; top: 50%; translate: -50% -50%; width: min(520px, calc(100vw - 24px)); max-height: min(92dvh, 820px); display: flex; flex-direction: column; color: var(--ink); border-radius: 32px !important; overflow: clip; color-scheme: light; }
+.vb-sheet[data-wide="true"] { width: min(680px, calc(100vw - 24px)); }
+.vb-sheet[data-state="open"] { animation: vb-sheet-in .5s var(--spring); }
+.vb-sheet[data-state="closed"] { animation: vb-sheet-out .18s ease-in forwards; }
+@keyframes vb-sheet-in { from { transform: translateY(80px) rotate(-3deg) scale(.86); opacity: 0; } }
+@keyframes vb-sheet-out { to { transform: translateY(40px) scale(.95); opacity: 0; } }
+.vb-sheet-head { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 16px 16px 26px; }
+.vb-sheet-head h2 { font-size: 27px; line-height: 1.1; font-stretch: 112%; }
+.vb-sheet-form { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.vb-sheet-body { overflow-y: auto; min-height: 0; padding: 22px 26px 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-content: start; }
+.vb-sheet-body > [data-full="true"] { grid-column: 1 / -1; }
+.vb-sheet footer { flex: none; display: flex; justify-content: flex-end; gap: 10px; padding: 14px 26px 22px; }
+.vb-field > small { font-size: 13px; }
+.vb-field > .vb-tabs-ink { background: #fff; }
+
+@container (max-width: 760px) { .vb-grid { grid-template-columns: 1fr; } }
+@container (max-width: 520px) {
+  .vb-tile-in { padding: 20px 16px; }
+  .vb-pair { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .vb-page { padding-inline: 14px; }
+  .vb-tabs { gap: 2px; }
+  .vb-tabs button { padding: 0 13px; }
+  .vb-sheet-body { padding-inline: 16px; }
+  .vb-sheet footer { padding-inline: 16px; }
+}
+
+/* The app's yellow focus ring is "!important" inside the base layer, and a layered
+   "!important" beats an unlayered one, so changes to it have to join that layer. */
+@layer base {
+  :is(.vb-tile, .vb-sheet, .cl-who, .cl-quick, .cl-job, .md-tile) *:focus-visible { outline-color: var(--ink) !important; }
+  :is(.vb, .vb-sheet) .vb-num input:focus-visible,
+  :is(.vb, .vb-sheet) .vb-field > :is(textarea, input, select):focus-visible,
+  .jn-hour textarea:focus-visible { outline: none !important; }
+}
+
+.vb-tile-link { display: block; height: 100%; border-radius: 32px !important; transition: transform .35s var(--spring); }
+.vb-tile-link > .vb-tile { height: 100%; }
+@media (hover: hover) { .vb-tile-link:hover { transform: translateY(-6px) rotate(-.6deg); } }
