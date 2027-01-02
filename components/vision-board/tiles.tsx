@@ -4,9 +4,9 @@ import { format, parseISO } from "date-fns";
 import { AnimatePresence, motion } from "framer-motion";
 import { Dumbbell, HandFist, Moon, Shield } from "lucide-react";
 import {
-  ATTENDANCE_GOAL, BUSINESS, CLASSES, CLASSES_PER_WEEK, CLASSES_TO_HIT, GOALS, PAGES_PER_WEEK, YEAR,
-  amountText, daysLeft, getLog, monthTotals, readingWeeksHit, restDays, timeText,
-  weekClasses, weekOf, weekPages, yearAttendance,
+  ATTENDANCE_GOAL, BUSINESS, CLASSES, CLASSES_PER_WEEK, CLASSES_TO_HIT, GOALS, PAGES_PER_WEEK, UDEMY_MINUTES_PER_WEEK, YEAR,
+  amountText, daysLeft, getLog, monthTotals, restDays, timeText,
+  weekClasses, weekOf, weekPages, weekUdemy, weeksHit, yearAttendance,
   type BusinessKey, type ClassKey, type Logs,
 } from "@/lib/vision-board";
 import { useVisionBoard } from "./store";
@@ -31,7 +31,7 @@ function Head({ title, goal }: { title: string; goal: string }) {
 // ─── Business: monthly target ─────────────────────────────────
 export function BusinessTile({ goal, logs, date, today }: TileProps & { goal: BusinessKey }) {
   const patch = useVisionBoard((s) => s.patchLog);
-  const { target, unit, amountLabel } = BUSINESS[goal];
+  const { target, amountLabel } = BUSINESS[goal];
   const month = date.slice(0, 7);
   const { amount, minutes } = monthTotals(logs, goal, month);
   const log = getLog(logs, date, goal);
@@ -44,7 +44,7 @@ export function BusinessTile({ goal, logs, date, today }: TileProps & { goal: Bu
     level >= 1 ? `${monthName} target hit. The rest is extra.`
     : left === 0 ? `${monthName} closed at ${pct(level)}.`
     : left === 1 ? `Last day: ${amountText(goal, Math.ceil(perDay))} to go.`
-    : `${amountText(goal, unit === "kg" ? Math.ceil(perDay * 10) / 10 : Math.ceil(perDay))} a day for ${left} days gets you there.`;
+    : `${amountText(goal, Math.ceil(perDay))} a day for ${left} days gets you there.`;
 
   const addTime = (m: number) => patch(date, goal, { minutes: Math.min(DAY_MINUTES, log.minutes + m) });
   const when = dayName(date, today);
@@ -64,8 +64,7 @@ export function BusinessTile({ goal, logs, date, today }: TileProps & { goal: Bu
             label={`${amountLabel} ${when}`}
             value={log.amount}
             max={1e9}
-            prefix={unit === "inr" ? "₹" : undefined}
-            suffix={unit === "kg" ? "kg" : undefined}
+            prefix="₹"
             onChange={(n) => patch(date, goal, { amount: n })}
           />
           <div>
@@ -233,6 +232,84 @@ export function FitnessTile({ logs, date, today }: TileProps) {
   );
 }
 
+/** One spine per day of the week, as tall as what was logged. */
+function WeekShelf({ label, week, date, values, floor, text }: {
+  label: string; week: string[]; date: string; values: number[]; floor: number; text: (n: number) => string;
+}) {
+  const tallest = Math.max(floor, ...values);
+  return (
+    <div className="vb-shelf" aria-label={label} role="group">
+      {week.map((d, i) => (
+        <div key={d} className="vb-slot" data-on={d === date}>
+          <div className="vb-spine-box">
+            <motion.div
+              className="vb-spine"
+              data-empty={!values[i]}
+              initial={false}
+              animate={{ height: `${values[i] ? Math.max(24, (values[i] / tallest) * 100) : 4}%`, rotate: values[i] ? [i % 2 ? 7 : -7, 0] : 0 }}
+              transition={{ type: "spring", stiffness: 170, damping: 11 }}
+            >
+              {values[i] > 0 && <span>{text(values[i])}</span>}
+            </motion.div>
+          </div>
+          <small>{format(parseISO(d), "EEE")}</small>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ─── Udemy: weekly hours ──────────────────────────────────────
+export function UdemyTile({ logs, date, today }: TileProps) {
+  const patch = useVisionBoard((s) => s.patchLog);
+  const week = weekOf(date);
+  const minutes = weekUdemy(logs, date);
+  const log = getLog(logs, date, "udemy");
+  const level = minutes / UDEMY_MINUTES_PER_WEEK;
+  const left = week.filter((d) => d >= today).length;
+  const need = UDEMY_MINUTES_PER_WEEK - minutes;
+  const weeks = weeksHit(logs, "udemy");
+  const when = dayName(date, today);
+  const goalText = timeText(UDEMY_MINUTES_PER_WEEK);
+  const add = (m: number) => patch(date, "udemy", { minutes: Math.min(DAY_MINUTES, log.minutes + m) });
+
+  const pace =
+    need <= 0 ? `${goalText} done this week. The rest is extra.`
+    : left === 0 ? `That week closed at ${timeText(minutes)}.`
+    : left === 1 ? `Last day of the week: ${timeText(need)} to go.`
+    : `${timeText(Math.ceil(need / left))} a day until Sunday gets you there.`;
+
+  return (
+    <Tile goal="udemy" level={level}>
+      <Head title={GOALS.udemy.name} goal={`${goalText} a week`} />
+      <div className="vb-big"><Rolling text={timeText(minutes)} /><em>{pct(level)}</em></div>
+      <p className="vb-pace">{pace}</p>
+
+      <div className="vb-form">
+        <div className="vb-pair">
+          <div>
+            <NumField label={`Time ${when}`} value={log.minutes / 60} max={24} suffix="hours" onChange={(h) => patch(date, "udemy", { minutes: Math.round(h * 60) })} />
+            <div className="vb-chips">
+              <Chip label="+15m" color={GOALS.udemy.color} onClick={() => add(15)} />
+              <Chip label="+30m" color={GOALS.udemy.color} onClick={() => add(30)} />
+              <Chip label="+1h" color={GOALS.udemy.color} onClick={() => add(60)} />
+            </div>
+          </div>
+          <label className="vb-field">
+            <span>What I learned {when}</span>
+            <textarea rows={4} value={log.note} onChange={(e) => patch(date, "udemy", { note: e.target.value })} placeholder="Course or lesson" />
+          </label>
+        </div>
+      </div>
+
+      <div className="vb-foot">
+        <WeekShelf label="Udemy time by day this week" week={week} date={date} values={week.map((d) => getLog(logs, d, "udemy").minutes)} floor={60} text={timeText} />
+        <p className="vb-stat"><strong>{weeks}</strong>{weeks === 1 ? "week" : "weeks"} hit in {YEAR}</p>
+      </div>
+    </Tile>
+  );
+}
+
 // ─── Books: weekly pages ──────────────────────────────────────
 export function BooksTile({ logs, date, today }: TileProps) {
   const patch = useVisionBoard((s) => s.patchLog);
@@ -243,8 +320,7 @@ export function BooksTile({ logs, date, today }: TileProps) {
   const left = week.filter((d) => d >= today).length;
   const need = PAGES_PER_WEEK - pages;
   const byDay = week.map((d) => getLog(logs, d, "books").amount);
-  const tallest = Math.max(60, ...byDay);
-  const weeks = readingWeeksHit(logs);
+  const weeks = weeksHit(logs, "books");
   const when = dayName(date, today);
   const add = (n: number) => patch(date, "books", { amount: log.amount + n });
 
@@ -264,24 +340,7 @@ export function BooksTile({ logs, date, today }: TileProps) {
           <p className="vb-stat"><strong>{weeks}</strong>{weeks === 1 ? "week" : "weeks"} hit in {YEAR}</p>
         </div>
 
-        <div className="vb-shelf" aria-label="Pages by day this week" role="group">
-          {week.map((d, i) => (
-            <div key={d} className="vb-slot" data-on={d === date}>
-              <div className="vb-spine-box">
-                <motion.div
-                  className="vb-spine"
-                  data-empty={!byDay[i]}
-                  initial={false}
-                  animate={{ height: `${byDay[i] ? Math.max(24, (byDay[i] / tallest) * 100) : 4}%`, rotate: byDay[i] ? [i % 2 ? 7 : -7, 0] : 0 }}
-                  transition={{ type: "spring", stiffness: 170, damping: 11 }}
-                >
-                  {byDay[i] > 0 && <span>{byDay[i]}</span>}
-                </motion.div>
-              </div>
-              <small>{format(parseISO(d), "EEE")}</small>
-            </div>
-          ))}
-        </div>
+        <WeekShelf label="Pages by day this week" week={week} date={date} values={byDay} floor={60} text={String} />
 
         <div className="vb-form">
           <NumField label={`Pages read ${when}`} value={log.amount} max={5000} suffix="pages" onChange={(n) => patch(date, "books", { amount: Math.round(n) })} />

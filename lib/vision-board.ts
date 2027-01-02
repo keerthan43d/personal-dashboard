@@ -6,8 +6,8 @@ import { addDays, format, getDaysInMonth, parseISO, startOfWeek } from "date-fns
 
 export const YEAR = 2027;
 
-export type BusinessKey = "metametics" | "subbi" | "lodge" | "solanki";
-export type GoalKey = BusinessKey | "fitness" | "books";
+export type BusinessKey = "metametics" | "lodge" | "solanki";
+export type GoalKey = BusinessKey | "udemy" | "fitness" | "books";
 export type ClassKey = "grappling" | "mma" | "lifting";
 export type SubGoalKey = "thailand" | "japan" | "be6" | "wako";
 
@@ -26,21 +26,20 @@ export type SubGoalState = { stage: number; month: string };
 type GoalBase = { name: string; color: string; pale: string };
 export const GOALS: Record<GoalKey, GoalBase> = {
   metametics: { name: "Metametics", color: "#FFB21A", pale: "#FFE9BD" },
-  subbi: { name: "Subbi Foods", color: "#1FC59A", pale: "#C4F0E3" },
+  udemy: { name: "Udemy", color: "#1FC59A", pale: "#C4F0E3" },
   fitness: { name: "Fitness", color: "#FF6B4F", pale: "#FFD3CA" },
   lodge: { name: "Lodge", color: "#9A7BFF", pale: "#DED4FF" },
   solanki: { name: "Solanki Eye Hospital", color: "#7FE0F5", pale: "#DDF7FC" },
   books: { name: "Books", color: "#FF7DBE", pale: "#FFD7EA" },
 };
 /** Bit order used for the per-day mask, and slice order in the day pies. */
-export const GOAL_ORDER: GoalKey[] = ["metametics", "subbi", "fitness", "lodge", "solanki", "books"];
+export const GOAL_ORDER: GoalKey[] = ["metametics", "udemy", "fitness", "lodge", "solanki", "books"];
 export const FULL_MASK = (1 << GOAL_ORDER.length) - 1;
 
-export const BUSINESS: Record<BusinessKey, { target: number; unit: "inr" | "kg"; amountLabel: string }> = {
-  metametics: { target: 500_000, unit: "inr", amountLabel: "Revenue" },
-  subbi: { target: 500, unit: "kg", amountLabel: "Sold" },
-  lodge: { target: 600_000, unit: "inr", amountLabel: "Revenue" },
-  solanki: { target: 1_300_000, unit: "inr", amountLabel: "Revenue" },
+export const BUSINESS: Record<BusinessKey, { target: number; amountLabel: string }> = {
+  metametics: { target: 500_000, amountLabel: "Revenue" },
+  lodge: { target: 600_000, amountLabel: "Revenue" },
+  solanki: { target: 1_300_000, amountLabel: "Revenue" },
 };
 export const isBusiness = (g: GoalKey): g is BusinessKey => g in BUSINESS;
 
@@ -54,6 +53,7 @@ export const ATTENDANCE_GOAL = 0.75;
 export const CLASSES_TO_HIT = Math.ceil(CLASSES_PER_WEEK * ATTENDANCE_GOAL); // 9
 
 export const PAGES_PER_WEEK = 200;
+export const UDEMY_MINUTES_PER_WEEK = 3 * 60;
 
 export const SUB_GOALS: Record<SubGoalKey, { title: string; stages: [string, string, string, string]; done: string }> = {
   thailand: { title: "Thailand", stages: ["Dream", "Plan", "Booked", "Been"], done: "Been there" },
@@ -158,6 +158,8 @@ export function weekClasses(logs: Logs, date: string) {
 
 export const weekPages = (logs: Logs, date: string) =>
   weekOf(date).reduce((n, d) => n + getLog(logs, d, "books").amount, 0);
+export const weekUdemy = (logs: Logs, date: string) =>
+  weekOf(date).reduce((n, d) => n + getLog(logs, d, "udemy").minutes, 0);
 
 /**
  * Attendance since the first class logged in 2027: classes attended over classes
@@ -185,15 +187,17 @@ export function yearAttendance(logs: Logs, today: string): number | null {
   return planned ? Math.min(1, attended / planned) : null;
 }
 
-/** Weeks starting in 2027 where the page goal was met. */
-export function readingWeeksHit(logs: Logs): number {
+/** Weeks with at least one day in 2027 where a weekly goal was met. */
+export function weeksHit(logs: Logs, goal: "books" | "udemy"): number {
+  const target = goal === "books" ? PAGES_PER_WEEK : UDEMY_MINUTES_PER_WEEK;
   const byWeek = new Map<string, number>();
   for (const l of Object.values(logs)) {
-    if (l.goal !== "books" || !l.amount) continue;
+    const n = goal === "books" ? l.amount : l.minutes;
+    if (l.goal !== goal || !n) continue;
     const w = weekOf(l.date)[0];
-    byWeek.set(w, (byWeek.get(w) ?? 0) + l.amount);
+    byWeek.set(w, (byWeek.get(w) ?? 0) + n);
   }
-  return [...byWeek].filter(([w, n]) => w.startsWith(String(YEAR)) && n >= PAGES_PER_WEEK).length;
+  return [...byWeek].filter(([w, n]) => n >= target && weekOf(w).some((d) => d.startsWith(String(YEAR)))).length;
 }
 
 /** Progress of a goal in the period (month or week) that contains `date`. */
@@ -202,15 +206,15 @@ export function progress(logs: Logs, goal: GoalKey, date: string): { value: numb
     return { value: monthTotals(logs, goal, date.slice(0, 7)).amount, target: BUSINESS[goal].target };
   }
   if (goal === "fitness") return { value: weekClasses(logs, date).total, target: CLASSES_TO_HIT };
+  if (goal === "udemy") return { value: weekUdemy(logs, date), target: UDEMY_MINUTES_PER_WEEK };
   return { value: weekPages(logs, date), target: PAGES_PER_WEEK };
 }
 
 // ─── Formatting ───────────────────────────────────────────────
-const num = (n: number, digits = 0) => n.toLocaleString("en-IN", { maximumFractionDigits: digits });
+const num = (n: number) => n.toLocaleString("en-IN", { maximumFractionDigits: 0 });
 export const inr = (n: number) => `₹${num(n)}`;
 export const amountText = (goal: GoalKey, n: number) => {
-  if (goal === "books") return `${num(n)} pages`;
-  return isBusiness(goal) && BUSINESS[goal].unit === "kg" ? `${num(n, 1)} kg` : inr(n);
+  return goal === "books" ? `${num(n)} pages` : inr(n);
 };
 export function timeText(minutes: number): string {
   const h = Math.floor(minutes / 60);

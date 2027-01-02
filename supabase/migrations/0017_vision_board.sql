@@ -4,8 +4,8 @@
 
 create table if not exists vision_logs (
   log_date   text not null,                      -- yyyy-MM-dd
-  goal       text not null,                      -- metametics | subbi | fitness | lodge | solanki | books
-  amount     numeric not null default 0,         -- rupees, kg or pages
+  goal       text not null,                      -- metametics | udemy | fitness | lodge | solanki | books
+  amount     numeric not null default 0,         -- rupees or pages
   minutes    integer not null default 0,         -- time spent that day
   note       text not null default '',           -- what I worked on / what I read
   classes    jsonb not null default '[]'::jsonb, -- fitness: grappling | mma | lifting

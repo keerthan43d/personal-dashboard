@@ -7,8 +7,8 @@
  */
 import { create } from "zustand";
 import {
-  BUSINESS, CLASSES_TO_HIT, FULL_MASK, GOALS, GOAL_ORDER, PAGES_PER_WEEK,
-  amountText, dayMask, emptyLog, isBusiness, logKey, progress, restDays, weekOf,
+  BUSINESS, CLASSES_TO_HIT, FULL_MASK, GOALS, GOAL_ORDER, PAGES_PER_WEEK, UDEMY_MINUTES_PER_WEEK,
+  amountText, dayMask, emptyLog, isBusiness, logKey, progress, restDays, timeText, weekOf,
   type GoalKey, type Logs, type SubGoalKey, type SubGoalState, type VisionLog,
 } from "@/lib/vision-board";
 import {
@@ -22,7 +22,8 @@ const PUSH_DELAY = 700;
 function hitText(goal: GoalKey) {
   const { name, color } = GOALS[goal];
   const title = isBusiness(goal) ? amountText(goal, BUSINESS[goal].target)
-    : goal === "fitness" ? `${CLASSES_TO_HIT} classes` : `${PAGES_PER_WEEK} pages`;
+    : goal === "fitness" ? `${CLASSES_TO_HIT} classes`
+    : goal === "udemy" ? timeText(UDEMY_MINUTES_PER_WEEK) : `${PAGES_PER_WEEK} pages`;
   return { title, line: `${name}: target hit this ${isBusiness(goal) ? "month" : "week"}`, color };
 }
 

@@ -7,7 +7,7 @@ import { YEAR, countBits, dayMask, restDays, shiftDay, streak } from "@/lib/visi
 import { useVisionBoard } from "./store";
 import { YearCanvas } from "./year-canvas";
 import { DayBar } from "./day-bar";
-import { BooksTile, BusinessTile, FitnessTile } from "./tiles";
+import { BooksTile, BusinessTile, FitnessTile, UdemyTile } from "./tiles";
 import { WorkLog } from "./work-log";
 import { SubGoals } from "./sub-goals";
 import "./vision-board.css";
@@ -60,7 +60,7 @@ export function VisionBoard() {
 
       <div className="vb-grid">
         <BusinessTile goal="metametics" {...tile} />
-        <BusinessTile goal="subbi" {...tile} />
+        <UdemyTile {...tile} />
         <FitnessTile {...tile} />
         <BusinessTile goal="lodge" {...tile} />
         <BusinessTile goal="solanki" {...tile} />
